@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GeoDojo — Tu gimnasio de geografía</title>
+  <meta name="description" content="Practica banderas, capitales y continentes en rondas de 10, 20, 50 preguntas o ilimitadas. Gratis, bilingüe y sin anuncios.">
+  <meta name="theme-color" content="#F2F0E9">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="index, follow">
+  <meta name="author" content="GeoDojo">
+
+  <!-- TODO(DUEÑO) #2: al desplegar, reemplazar https://geodojo.example/ por la URL real. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GeoDojo">
+  <meta property="og:url" content="https://geodojo.example/">
+  <meta property="og:title" content="GeoDojo — Tu gimnasio de geografía">
+  <meta property="og:description" content="Practica banderas, capitales y continentes en rondas de 10, 20, 50 preguntas o ilimitadas. Gratis, bilingüe y sin anuncios.">
+  <meta property="og:image" content="https://geodojo.example/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="GeoDojo — Tu gimnasio de geografía">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GeoDojo — Tu gimnasio de geografía">
+  <meta name="twitter:description" content="Practica banderas, capitales y continentes en rondas de 10, 20, 50 preguntas o ilimitadas. Gratis, bilingüe y sin anuncios.">
+  <meta name="twitter:image" content="https://geodojo.example/assets/og.png">
+
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://flagcdn.com">
+  <link rel="preload" href="assets/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/ibm-plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+
+  <script>
+    // Arranque sin parpadeo: el idioma se resuelve antes de pintar.
+    (function () {
+      try {
+        var lang = new URLSearchParams(location.search).get('lang') || localStorage.getItem('geodojo:v1:lang');
+        if (!lang) lang = (navigator.language || 'es').toLowerCase().indexOf('en') === 0 ? 'en' : 'es';
+        document.documentElement.lang = lang === 'en' ? 'en' : 'es';
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" id="skip-link" href="#main">Saltar al contenido</a>
+
+  <header class="site-header">
+    <div class="header-top">
+      <span class="header-kicker" id="header-topline">Geografía / práctica</span>
+      <span class="header-counts" id="header-counts">195 países · 07 modos</span>
+      <div class="lang-switch" id="lang-switch" role="group" aria-label="Idioma de la interfaz">
+        <button class="lang-button" type="button" data-lang="es" lang="es">ES</button>
+        <button class="lang-button" type="button" data-lang="en" lang="en">EN</button>
+      </div>
+    </div>
+    <div class="header-main">
+      <button class="wordmark" id="wordmark" type="button">Geo<span>Dojo</span></button>
+      <span class="header-edition" id="header-edition">Edición 01 / 2026</span>
+    </div>
+  </header>
+
+  <main id="main" class="main" tabindex="-1">
+    <section class="screen" id="screen-home" data-screen="home"></section>
+    <section class="screen" id="screen-setup" data-screen="setup" hidden></section>
+    <section class="screen" id="screen-quiz" data-screen="quiz" hidden></section>
+    <section class="screen" id="screen-summary" data-screen="summary" hidden></section>
+    <section class="screen" id="screen-progress" data-screen="progress" hidden></section>
+  </main>
+
+  <footer class="site-footer" id="site-footer" hidden></footer>
+
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="confetti" aria-hidden="true"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

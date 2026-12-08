@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GeoDojo">
+  <rect width="64" height="64" fill="#F2F0E9"/>
+  <rect x="10" y="10" width="10" height="10" fill="#E2231A"/>
+  <circle cx="36" cy="33" r="16" fill="none" stroke="#101010" stroke-width="3"/>
+  <path d="M20 33h32" fill="none" stroke="#101010" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M36 17c5.2 4 8 9.3 8 16s-2.8 12-8 16c-5.2-4-8-9.3-8-16s2.8-12 8-16Z" fill="none" stroke="#101010" stroke-width="2.6" stroke-linejoin="round"/>
+  <rect x="10" y="54" width="44" height="3" fill="#101010"/>
+</svg>

@@ -1,0 +1,262 @@
+// GeoDojo — motor de rondas: selección ponderada, distractores del mismo continente y puntuación.
+
+import { COUNTRIES, CONTINENTS } from '../data/countries.js';
+import { t, pick, SPECIFIC_MODES } from './i18n.js';
+import { getReviewCodes } from './stats.js';
+
+export const ROUND_SIZE = 10;
+const REVIEW_SHARE = 0.4;
+
+const BY_CODE = new Map(COUNTRIES.map((c) => [c.code, c]));
+const CONTENT_BY_KEY = new Map(CONTINENTS.map((c) => [c.key, c]));
+
+// Vecinos razonables para el caso raro de un continente con menos de 14 países.
+const NEIGHBOURS = {
+  Africa: ['Europe', 'Asia', 'The Americas'],
+  Asia: ['Europe', 'Africa', 'Oceania'],
+  Europe: ['Asia', 'Africa'],
+  'The Americas': ['Europe', 'Oceania', 'Africa'],
+  Oceania: ['Asia', 'The Americas'],
+};
+
+function shuffle(items) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function sample(items, count) {
+  return shuffle(items).slice(0, count);
+}
+
+export function continentCountries(key) {
+  if (!key || key === 'all') return COUNTRIES;
+  return COUNTRIES.filter((country) => country.continent.en === key);
+}
+
+export function countryPool(mode, continentKey) {
+  return mode === 'continent' || mode === 'mixed' ? COUNTRIES : continentCountries(continentKey);
+}
+
+export function countryName(country) {
+  return pick(country.name);
+}
+
+export function capitalName(country) {
+  return pick(country.capital);
+}
+
+export function countryContinentLabel(country) {
+  return pick(country.continent);
+}
+
+function optionKey(mode, country) {
+  if (mode === 'capital' || mode === 'flagCapital') {
+    return `${country.capital.es}\u0000${country.capital.en}`;
+  }
+  return `${country.name.es}\u0000${country.name.en}`;
+}
+
+function distractorCountries(country, mode) {
+  const seen = new Set([optionKey(mode, country)]);
+  const chosen = [];
+  const addFrom = (list) => {
+    for (const candidate of shuffle(list)) {
+      if (candidate.code === country.code) continue;
+      const key = optionKey(mode, candidate);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      chosen.push(candidate);
+      if (chosen.length === 3) break;
+    }
+  };
+
+  addFrom(COUNTRIES.filter((c) => c.continent.en === country.continent.en));
+
+  if (chosen.length < 3) {
+    const neighbours = NEIGHBOURS[country.continent.en] || [];
+    for (const key of neighbours) {
+      if (chosen.length === 3) break;
+      addFrom(COUNTRIES.filter((c) => c.continent.en === key));
+    }
+  }
+  if (chosen.length < 3) addFrom(COUNTRIES); // último recurso, nunca debería ocurrir
+  return chosen;
+}
+
+function mixedQuestionModes(count) {
+  let types = [];
+  while (types.length < count) types = types.concat(shuffle(SPECIFIC_MODES));
+  return shuffle(types.slice(0, count));
+}
+
+function buildQuestion(mode, country) {
+  if (mode === 'continent') {
+    const correctIndex = CONTINENTS.findIndex((c) => c.key === country.continent.en);
+    return {
+      mode,
+      country,
+      options: CONTINENTS,
+      correctIndex,
+    };
+  }
+
+  const distractors = distractorCountries(country, mode);
+  const options = shuffle([country, ...distractors]);
+  return {
+    mode,
+    country,
+    options,
+    correctIndex: options.findIndex((c) => c.code === country.code),
+  };
+}
+
+function countrySequence(pool, count, reviewCodes, avoidFirst) {
+  const poolByCode = new Set(pool.map((c) => c.code));
+  const reviewPool = reviewCodes
+    .map((code) => BY_CODE.get(code))
+    .filter((country) => country && poolByCode.has(country.code));
+  const reviewTarget = Math.min(reviewPool.length, Math.round(count * REVIEW_SHARE), count);
+  const picked = sample(reviewPool, reviewTarget).map((country) => country.code);
+
+  let remaining = shuffle(pool.filter((country) => !picked.includes(country.code)));
+  while (picked.length < count) {
+    if (!remaining.length) {
+      const last = picked[picked.length - 1];
+      remaining = shuffle(pool.filter((country) => country.code !== last));
+      if (!remaining.length) remaining = shuffle(pool);
+    }
+    picked.push(remaining.shift().code);
+  }
+
+  let countries = shuffle(picked.map((code) => BY_CODE.get(code)));
+  if (avoidFirst && countries[0]?.code === avoidFirst && countries.length > 1) {
+    const swapIndex = 1 + Math.floor(Math.random() * (countries.length - 1));
+    [countries[0], countries[swapIndex]] = [countries[swapIndex], countries[0]];
+  }
+  return countries;
+}
+
+// Ronda de tamaño configurable; 'unlimited' crea una secuencia que se extiende sola.
+export function createRound(mode, continentKey = 'all', { avoidFirst = null, size = ROUND_SIZE } = {}) {
+  const unlimited = size === 'unlimited' || size === null || size === Infinity;
+  const requested = Number(size);
+  const count = unlimited
+    ? ROUND_SIZE
+    : Math.max(1, Math.min(200, Number.isFinite(requested) ? Math.floor(requested) : ROUND_SIZE));
+
+  const pool = countryPool(mode, continentKey);
+  const countries = countrySequence(pool, count, getReviewCodes(), avoidFirst);
+  const questionModes = mode === 'mixed' ? mixedQuestionModes(countries.length) : null;
+  const questions = countries.map((country, index) => buildQuestion(
+    questionModes ? questionModes[index] : mode,
+    country,
+  ));
+
+  return {
+    mode,
+    continentKey,
+    questions,
+    index: 0,
+    size: unlimited ? null : count,
+    unlimited,
+    answered: false,
+    lastAnswer: null,
+    score: 0,
+    streak: 0,
+    bestStreak: 0,
+    answers: [],
+  };
+}
+
+export function currentQuestion(round) {
+  return round.questions[round.index] || null;
+}
+
+export function answerCurrent(round, optionIndex) {
+  if (round.answered) return round.lastAnswer;
+  const question = currentQuestion(round);
+  if (!question || optionIndex < 0 || optionIndex >= question.options.length) return null;
+
+  const correct = optionIndex === question.correctIndex;
+  round.answered = true;
+  round.answers.push({
+    code: question.country.code,
+    continent: question.country.continent.en,
+    correct,
+  });
+  if (correct) {
+    round.score += 1;
+    round.streak += 1;
+    round.bestStreak = Math.max(round.bestStreak, round.streak);
+  } else {
+    round.streak = 0;
+  }
+  round.lastAnswer = {
+    question,
+    optionIndex,
+    correct,
+    correctIndex: question.correctIndex,
+    answerLabel: answerLabel(question),
+  };
+  return round.lastAnswer;
+}
+
+export function advanceRound(round) {
+  round.index += 1;
+  if (round.unlimited && round.index >= round.questions.length) {
+    const lastCode = round.questions[round.questions.length - 1]?.country.code;
+    const batch = createRound(round.mode, round.continentKey, { avoidFirst: lastCode, size: ROUND_SIZE });
+    round.questions.push(...batch.questions);
+  }
+  round.answered = false;
+  round.lastAnswer = null;
+  return currentQuestion(round);
+}
+
+export function isRoundFinished(round) {
+  if (round.unlimited) return false;
+  return round.index >= round.questions.length;
+}
+
+export function questionPrompt(question) {
+  const { mode, country } = question;
+  if (mode === 'flag') return t('q.flag');
+  if (mode === 'countryFlag') return t('q.countryFlag', { country: countryName(country) });
+  if (mode === 'capital') return t('q.capital', { country: countryName(country) });
+  if (mode === 'flagCapital') return t('q.flagCapital');
+  if (mode === 'reverse') return t('q.reverse', { capital: capitalName(country) });
+  return t('q.continent', { country: countryName(country) });
+}
+
+export function optionLabel(question, option) {
+  if (question.mode === 'continent') return t(`continent.${option.key}`);
+  if (question.mode === 'capital' || question.mode === 'flagCapital') return capitalName(option);
+  return countryName(option);
+}
+
+export function answerLabel(question) {
+  if (question.mode === 'continent') return t(`continent.${question.country.continent.en}`);
+  if (question.mode === 'capital' || question.mode === 'flagCapital') return capitalName(question.country);
+  return countryName(question.country);
+}
+
+export function roundBreakdown(round) {
+  const rows = new Map();
+  for (const answer of round.answers) {
+    if (!rows.has(answer.continent)) {
+      rows.set(answer.continent, { key: answer.continent, correct: 0, total: 0 });
+    }
+    const row = rows.get(answer.continent);
+    row.total += 1;
+    if (answer.correct) row.correct += 1;
+  }
+  return CONTINENTS.filter((c) => rows.has(c.key)).map((c) => rows.get(c.key));
+}
+
+export function continentContent(key) {
+  return CONTENT_BY_KEY.get(key) || null;
+}
