@@ -542,10 +542,12 @@ function buildStimulus(question, firstQuestion) {
   }
 
   return el('div', { class: 'stimulus stimulus-continent' }, [
-    el('div', { class: 'flag-stage flag-stage-mini' }, [
-      flagImg(country.code, { size: 'h40', className: 'flag flag-small', loading: flagLoad }),
+    el('div', { class: 'country-head' }, [
+      el('span', { class: 'country-flag' }, [
+        flagImg(country.code, { size: 'w320', className: 'flag flag-small', loading: flagLoad }),
+      ]),
+      el('p', { class: 'stimulus-kicker', text: countryName(country) }),
     ]),
-    el('p', { class: 'stimulus-kicker', text: countryName(country) }),
   ]);
 }
 

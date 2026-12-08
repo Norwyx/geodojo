@@ -1180,8 +1180,19 @@ h2 {
   min-height: 174px;
 }
 
-.flag-stage-mini {
-  min-height: 48px;
+.stimulus-continent {
+  gap: 12px;
+}
+
+.country-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.country-flag {
+  display: flex;
+  flex: none;
 }
 
 .flag-large {
@@ -1206,8 +1217,8 @@ h2 {
 
 .flag-small {
   display: block;
-  width: 51px;
-  height: 34px;
+  width: auto;
+  height: 42px;
   object-fit: contain;
   border: 1px solid var(--ink);
   background: var(--paper);
