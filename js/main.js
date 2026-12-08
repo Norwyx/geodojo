@@ -30,6 +30,9 @@ import {
   currentQuestion,
   answerCurrent,
   advanceRound,
+  eliminateOptions,
+  skipQuestion,
+  expireQuestion,
   isRoundFinished,
   questionPrompt,
   optionLabel,
@@ -38,6 +41,7 @@ import {
   continentCountries,
   countryName,
   capitalName,
+  LIFELINE_CONFIG,
 } from './quiz.js';
 import {
   getGlobal,
@@ -53,7 +57,9 @@ import {
 
 const CONTINENT_KEY = 'geodojo:v1:continent';
 const DURATION_KEY = 'geodojo:v1:duration';
+const TIMER_KEY = 'geodojo:v1:timer';
 const DURATIONS = ['10', '20', '50', 'unlimited'];
+const TIMERS = [0, 10, 20, 30];
 // TODO(DUEÑO) #1: crear la cuenta de Ko-fi y reemplazar TU_USUARIO.
 const DONATE_URL = 'https://ko-fi.com/TU_USUARIO';
 let deferredInstallPrompt = null;
@@ -72,11 +78,13 @@ const state = {
   mode: null,
   continent: loadContinent(),
   duration: loadDuration(),
+  timer: loadTimer(),
   round: null,
   summary: null,
   setupMode: null,
   lastCountryCode: null,
 };
+let questionTimer = null;
 
 function loadContinent() {
   try {
@@ -114,23 +122,133 @@ function saveDuration(key) {
   }
 }
 
+function loadTimer() {
+  try {
+    const saved = Number(localStorage.getItem(TIMER_KEY));
+    if (TIMERS.includes(saved)) return saved;
+  } catch {
+    /* sin almacenamiento */
+  }
+  return 0;
+}
+
+function saveTimer(value) {
+  try {
+    localStorage.setItem(TIMER_KEY, String(value));
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
 function durationHintText() {
   return state.duration === 'unlimited'
     ? t('setup.questionsUnlimited')
     : t('setup.questions', { n: state.duration });
 }
 
+function timerHintText() {
+  return state.timer === 0
+    ? t('setup.timerOffHint')
+    : t('setup.timerHint', { n: state.timer });
+}
+
 function setDuration(key) {
   if (!DURATIONS.includes(key)) return;
   state.duration = key;
   saveDuration(key);
-  for (const button of $$('.duration-button')) {
+  for (const button of $$('.duration-button[data-duration]')) {
     const active = button.dataset.duration === key;
     button.classList.toggle('is-active', active);
     button.setAttribute('aria-pressed', String(active));
   }
   const hint = $('#setup-duration-hint');
   if (hint) hint.textContent = durationHintText();
+  const lifelines = $('#setup-lifelines');
+  if (lifelines) lifelines.hidden = key !== 'unlimited';
+}
+
+function setTimer(value) {
+  if (!TIMERS.includes(value)) return;
+  state.timer = value;
+  saveTimer(value);
+  for (const button of $$('.timer-button')) {
+    const active = Number(button.dataset.timer) === value;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+  const hint = $('#setup-timer-hint');
+  if (hint) hint.textContent = timerHintText();
+}
+
+function clearQuestionTimer() {
+  if (questionTimer !== null) {
+    clearInterval(questionTimer);
+    questionTimer = null;
+  }
+}
+
+function updateTimerUI(round, remaining) {
+  const chip = $('#timer-chip');
+  if (!chip) return;
+  const value = $('#timer-value');
+  if (value && value.textContent !== String(remaining)) value.textContent = String(remaining);
+  const label = t('quiz.timerAria', { n: remaining });
+  if (chip.getAttribute('aria-label') !== label) chip.setAttribute('aria-label', label);
+  chip.classList.toggle('is-urgent', remaining <= 5);
+}
+
+function startQuestionTimer(round) {
+  clearQuestionTimer();
+  if (!round?.timerSeconds || round.answered || state.screen !== 'quiz') return;
+  if (round.timeLeft === null || round.timeLeft === undefined) round.timeLeft = round.timerSeconds;
+  if (round.deadline === null || round.deadline === undefined) {
+    round.deadline = Date.now() + round.timeLeft * 1000;
+  }
+  const remaining = Math.max(0, Math.ceil((round.deadline - Date.now()) / 1000));
+  round.timeLeft = remaining;
+  updateTimerUI(round, remaining);
+  if (remaining <= 0) {
+    timeOutQuestion();
+    return;
+  }
+  questionTimer = window.setInterval(() => tickQuestionTimer(round), 250);
+}
+
+function tickQuestionTimer(round) {
+  if (state.round !== round || state.screen !== 'quiz' || round.answered) {
+    clearQuestionTimer();
+    return;
+  }
+  const remainingMs = round.deadline - Date.now();
+  const remaining = Math.max(0, Math.ceil(remainingMs / 1000));
+  round.timeLeft = remaining;
+  updateTimerUI(round, remaining);
+  if (remainingMs <= 0) {
+    clearQuestionTimer();
+    timeOutQuestion();
+  }
+}
+
+function timeOutQuestion() {
+  const round = state.round;
+  if (!round || round.answered) return;
+  clearQuestionTimer();
+  round.deadline = null;
+  const result = expireQuestion(round);
+  if (!result) return;
+  recordAnswer(round.mode, result.question.country.code, false);
+  paintAnswer(result);
+}
+
+function lifelineHintText(round) {
+  if (!round?.lifelines) return '';
+  if (round.lifelines.charges >= round.lifelines.max) {
+    return t('quiz.lifelineMaxed', { max: round.lifelines.max });
+  }
+  return t('quiz.lifelineHint', {
+    n: round.streak % LIFELINE_CONFIG.streak,
+    total: LIFELINE_CONFIG.streak,
+  });
 }
 
 function applyDocumentMeta() {
@@ -258,6 +376,7 @@ function renderChrome() {
 
 function showScreen(name) {
   const changed = state.screen !== name;
+  clearQuestionTimer();
   state.screen = name;
   for (const screen of $$('.screen')) {
     screen.hidden = screen.dataset.screen !== name;
@@ -289,6 +408,9 @@ function startRound(mode) {
   state.mode = mode;
   state.summary = null;
   state.round = createRound(mode, continent, { avoidFirst: state.lastCountryCode, size });
+  state.round.timerSeconds = state.timer;
+  state.round.timeLeft = state.timer;
+  state.round.deadline = null;
   showScreen('quiz');
   renderQuiz({ focus: true });
 }
@@ -469,6 +591,18 @@ function renderSetup({ focus = false } = {}) {
     }, [el('span', { text: label })]);
   });
 
+  const timerButtons = TIMERS.map((value) => {
+    const active = state.timer === value;
+    const label = value === 0 ? t('setup.timerOff') : t('setup.timerSeconds', { n: value });
+    return el('button', {
+      class: `duration-button timer-button${active ? ' is-active' : ''}`,
+      type: 'button',
+      dataset: { timer: String(value) },
+      'aria-pressed': String(active),
+      onclick: () => setTimer(value),
+    }, [el('span', { text: label })]);
+  });
+
   const card = el('div', { class: 'setup-card' }, [
     el('div', { class: 'setup-grid' }, [
       el('div', { class: 'setup-mode' }, [
@@ -498,6 +632,29 @@ function renderSetup({ focus = false } = {}) {
         class: 'setup-duration-hint',
         id: 'setup-duration-hint',
         text: durationHintText(),
+      }),
+      el('p', {
+        class: 'setup-lifelines',
+        id: 'setup-lifelines',
+        text: t('setup.lifelines', {
+          start: LIFELINE_CONFIG.start,
+          max: LIFELINE_CONFIG.max,
+          streak: LIFELINE_CONFIG.streak,
+        }),
+        hidden: state.duration !== 'unlimited',
+      }),
+    ]),
+    el('div', { class: 'setup-timer' }, [
+      el('p', { class: 'section-label', text: t('setup.timerLabel') }),
+      el('div', {
+        class: 'duration-switch',
+        role: 'group',
+        'aria-label': t('a11y.timerFilter'),
+      }, timerButtons),
+      el('p', {
+        class: 'setup-timer-hint',
+        id: 'setup-timer-hint',
+        text: timerHintText(),
       }),
     ]),
     el('div', { class: 'setup-actions' }, [
@@ -587,6 +744,98 @@ function buildStimulus(question, firstQuestion) {
   ]);
 }
 
+function buildLifelines(round) {
+  const { charges, max } = round.lifelines;
+  const disabled = round.answered || charges <= 0;
+
+  const eliminate = el('button', {
+    class: 'lifeline-button',
+    type: 'button',
+    id: 'lifeline-eliminate',
+    'aria-label': t('quiz.eliminateAria'),
+    disabled: disabled || round.eliminated.length > 0,
+    onclick: () => useEliminate(),
+  }, [
+    el('span', { class: 'lifeline-button-mark', 'aria-hidden': 'true', text: '−2' }),
+    el('span', { text: t('quiz.eliminate') }),
+  ]);
+
+  const skip = el('button', {
+    class: 'lifeline-button',
+    type: 'button',
+    id: 'lifeline-skip',
+    'aria-label': t('quiz.skipAria'),
+    disabled,
+    onclick: () => useSkip(),
+  }, [
+    el('span', { class: 'lifeline-button-mark', 'aria-hidden': 'true', text: '→' }),
+    el('span', { text: t('quiz.skip') }),
+  ]);
+
+  return el('div', {
+    class: 'lifeline-bar',
+    role: 'group',
+    'aria-label': t('a11y.lifelines'),
+  }, [
+    el('span', { class: 'lifeline-label' }, [
+      el('span', { class: 'lifeline-square', 'aria-hidden': 'true' }),
+      el('span', { text: t('quiz.lifelines') }),
+      el('span', { class: 'lifeline-count' }, [
+        el('strong', { id: 'lifeline-count', text: String(charges) }),
+        el('span', { class: 'lifeline-count-max', text: `/${max}` }),
+      ]),
+    ]),
+    el('div', { class: 'lifeline-actions' }, [eliminate, skip]),
+    el('span', {
+      class: 'lifeline-hint',
+      id: 'lifeline-hint',
+      text: lifelineHintText(round),
+    }),
+  ]);
+}
+
+function syncLifelineUI(round) {
+  if (!round?.lifelines) return;
+  const count = $('#lifeline-count');
+  if (count) count.textContent = String(round.lifelines.charges);
+  const eliminate = $('#lifeline-eliminate');
+  if (eliminate) {
+    eliminate.disabled = round.answered || round.lifelines.charges <= 0 || round.eliminated.length > 0;
+  }
+  const skip = $('#lifeline-skip');
+  if (skip) {
+    skip.disabled = round.answered || round.lifelines.charges <= 0;
+  }
+  const hint = $('#lifeline-hint');
+  if (hint) hint.textContent = lifelineHintText(round);
+}
+
+function useEliminate() {
+  const round = state.round;
+  if (!round?.lifelines) return;
+  const indices = eliminateOptions(round);
+  if (!indices.length) return;
+  for (const index of indices) {
+    const button = $(`#screen-quiz .option[data-index="${index}"]`);
+    if (!button) continue;
+    button.disabled = true;
+    button.classList.add('is-eliminated');
+    button.setAttribute('aria-disabled', 'true');
+    button.append(el('span', { class: 'sr-only', text: t('a11y.eliminatedOption') }));
+  }
+  syncLifelineUI(round);
+  $('#question-title')?.focus({ preventScroll: true });
+}
+
+function useSkip() {
+  const round = state.round;
+  if (!round?.lifelines) return;
+  if (!skipQuestion(round)) return;
+  clearQuestionTimer();
+  toast(t('toast.questionSkipped'));
+  renderQuiz({ focus: true });
+}
+
 function renderQuiz({ focus = false } = {}) {
   const round = state.round;
   if (!round) {
@@ -601,6 +850,7 @@ function renderQuiz({ focus = false } = {}) {
 
   const screen = $('#screen-quiz');
   clear(screen);
+  clearQuestionTimer();
 
   const exit = el('button', {
     class: 'text-button',
@@ -624,6 +874,30 @@ function renderQuiz({ focus = false } = {}) {
       : null,
   ]);
 
+  const streakChip = el('span', {
+    class: 'streak-chip',
+    id: 'streak-chip',
+  }, [el('span', { class: 'streak-square', 'aria-hidden': 'true' }), el('span', { id: 'streak-text', text: t('round.streak', { n: round.streak }) })]);
+
+  const timerLeft = round.timeLeft ?? round.timerSeconds ?? 0;
+  const timerChip = round.timerSeconds
+    ? el('span', {
+        class: 'timer-chip',
+        id: 'timer-chip',
+        role: 'timer',
+        'aria-live': 'off',
+        'aria-label': t('quiz.timerAria', { n: timerLeft }),
+        hidden: round.answered,
+      }, [
+        el('span', { class: 'timer-square', 'aria-hidden': 'true' }),
+        el('span', { class: 'timer-label', text: t('quiz.timer') }),
+        el('span', { class: 'timer-value' }, [
+          el('strong', { id: 'timer-value', text: String(timerLeft) }),
+          el('span', { class: 'timer-unit', text: 's' }),
+        ]),
+      ])
+    : null;
+
   const top = el('div', { class: 'quiz-top' }, [
     topActions,
     el('div', { class: 'quiz-meta' }, [
@@ -633,10 +907,7 @@ function renderQuiz({ focus = false } = {}) {
           ? t('round.progressUnlimited', { n: round.index + 1 })
           : t('round.progress', { n: round.index + 1, total: round.size }),
       }),
-      el('span', {
-        class: 'streak-chip',
-        id: 'streak-chip',
-      }, [el('span', { class: 'streak-square', 'aria-hidden': 'true' }), el('span', { id: 'streak-text', text: t('round.streak', { n: round.streak }) })]),
+      el('div', { class: 'quiz-meta-chips' }, [timerChip, streakChip]),
     ]),
   ]);
 
@@ -676,6 +947,7 @@ function renderQuiz({ focus = false } = {}) {
   });
   question.options.forEach((option, index) => {
     const label = optionLabel(question, option);
+    const eliminated = round.eliminated?.includes(index);
     const content = flagChoices
       ? [
           el('span', { class: 'option-num', text: String(index + 1) }),
@@ -690,12 +962,18 @@ function renderQuiz({ focus = false } = {}) {
             ? [flagMini(option.code), el('span', { text: label })]
             : [el('span', { text: label })]),
         ];
-    options.append(el('button', {
-      class: flagChoices ? 'option option-flag-option' : 'option',
+    const button = el('button', {
+      class: `${flagChoices ? 'option option-flag-option' : 'option'}${eliminated ? ' is-eliminated' : ''}`,
       type: 'button',
       dataset: { index: String(index) },
+      disabled: eliminated,
       onclick: () => answerAt(index),
-    }, content));
+    }, content);
+    if (eliminated) {
+      button.setAttribute('aria-disabled', 'true');
+      button.append(el('span', { class: 'sr-only', text: t('a11y.eliminatedOption') }));
+    }
+    options.append(button);
   });
 
   const feedback = el('p', {
@@ -719,13 +997,15 @@ function renderQuiz({ focus = false } = {}) {
 
   const foot = el('div', { class: 'quiz-foot' }, [
     el('span', { class: 'quiz-score', id: 'quiz-score', text: t('round.score', { n: round.score }) }),
-    el('span', { class: 'key-hint', text: t('quiz.hint') }),
+    el('span', { class: 'key-hint', text: round.lifelines ? t('quiz.hintLifelines') : t('quiz.hint') }),
   ]);
 
-  screen.append(top, progressTrack, card, foot);
+  screen.append(top, progressTrack, ...(round.lifelines ? [buildLifelines(round)] : []), card, foot);
 
   if (round.answered && round.lastAnswer) {
     paintAnswer(round.lastAnswer, { focusNext: false });
+  } else {
+    startQuestionTimer(round);
   }
 
   if (focus) focusHeading(title);
@@ -733,6 +1013,19 @@ function renderQuiz({ focus = false } = {}) {
 
 function feedbackText(result) {
   const question = result.question;
+  if (question.mode === 'countryFlag') {
+    if (result.timeout) return t('fb.timeout.flag');
+    return result.correct ? t('fb.correct') : t('fb.wrong.flag');
+  }
+  if (result.timeout) {
+    if (question.mode === 'flagCapital') {
+      return t('fb.timeout.flagCapital', {
+        capital: answerLabel(question),
+        country: countryName(question.country),
+      });
+    }
+    return t('fb.timeout', { respuesta: answerLabel(question) });
+  }
   if (question.mode === 'flagCapital') {
     const vars = {
       capital: answerLabel(question),
@@ -761,7 +1054,7 @@ function paintAnswer(result, { focusNext = true } = {}) {
       button.classList.add('is-correct');
       button.append(icon('check', 'option-mark'));
       button.append(el('span', { class: 'sr-only', text: t('a11y.correctAnswer') }));
-    } else if (index === result.optionIndex) {
+    } else if (result.optionIndex !== null && index === result.optionIndex) {
       button.classList.add('is-wrong');
       button.append(icon('cross', 'option-mark'));
       button.append(el('span', { class: 'sr-only', text: t('a11y.wrongAnswer') }));
@@ -780,6 +1073,9 @@ function paintAnswer(result, { focusNext = true } = {}) {
   }
 
   if (next) next.hidden = false;
+
+  const timerChip = $('#timer-chip');
+  if (timerChip) timerChip.hidden = true;
 
   const score = $('#quiz-score');
   if (score) score.textContent = t('round.score', { n: round.score });
@@ -807,6 +1103,8 @@ function paintAnswer(result, { focusNext = true } = {}) {
     }
   }
 
+  syncLifelineUI(round);
+
   if (focusNext && next) next.focus({ preventScroll: true });
 }
 
@@ -815,13 +1113,25 @@ function answerAt(index) {
   if (!round || round.answered) return;
   const result = answerCurrent(round, index);
   if (!result) return;
+  clearQuestionTimer();
+  round.deadline = null;
   recordAnswer(round.mode, result.question.country.code, result.correct);
   paintAnswer(result);
+  if (result.lifelineEarned) {
+    const count = $('#lifeline-count');
+    if (count && !prefersReducedMotion()) {
+      count.classList.remove('is-earned');
+      void count.offsetWidth;
+      count.classList.add('is-earned');
+    }
+    toast(t('toast.lifelineEarned', { n: LIFELINE_CONFIG.streak }));
+  }
 }
 
 function advance() {
   const round = state.round;
   if (!round || !round.answered) return;
+  clearQuestionTimer();
   if (round.unlimited) {
     advanceRound(round);
     renderQuiz({ focus: true });
@@ -838,6 +1148,7 @@ function advance() {
 function finishRound() {
   const round = state.round;
   if (!round) return;
+  clearQuestionTimer();
   const total = round.unlimited ? round.answers.length : (round.size || round.answers.length);
   if (!total) {
     showHome();
@@ -878,7 +1189,7 @@ function renderSummary({ focus = false } = {}) {
       el('span', { text: t('summary.eyebrow') }),
     ]),
     el('h1', { class: 'screen-title summary-title', tabindex: '-1', text: t('summary.title') }),
-    el('p', { class: 'summary-context', text: `${mode} · ${where}${round.unlimited ? ' · ∞' : ''}` }),
+    el('p', { class: 'summary-context', text: `${mode} · ${where}${round.unlimited ? ' · ∞' : ''}${round.lifelines?.used ? ` · ${t('summary.lifelinesUsed', { n: round.lifelines.used })}` : ''}` }),
   ]);
 
   const scoreHero = el('div', { class: 'score-hero' }, [
@@ -1187,6 +1498,20 @@ function bindGlobalEvents() {
       return;
     }
     if (state.screen !== 'quiz' || !state.round) return;
+
+    if (!state.round.answered && state.round.lifelines) {
+      const key = event.key.toLowerCase();
+      if (key === 'e') {
+        event.preventDefault();
+        useEliminate();
+        return;
+      }
+      if (key === 's') {
+        event.preventDefault();
+        useSkip();
+        return;
+      }
+    }
 
     if (!state.round.answered && /^[1-5]$/.test(event.key)) {
       const index = Number(event.key) - 1;

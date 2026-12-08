@@ -7,6 +7,12 @@ import { getReviewCodes } from './stats.js';
 export const ROUND_SIZE = 10;
 const REVIEW_SHARE = 0.4;
 
+export const LIFELINE_CONFIG = {
+  start: 2,
+  max: 3,
+  streak: 5,
+};
+
 const BY_CODE = new Map(COUNTRIES.map((c) => [c.code, c]));
 const CONTENT_BY_KEY = new Map(CONTINENTS.map((c) => [c.key, c]));
 
@@ -165,6 +171,10 @@ export function createRound(mode, continentKey = 'all', { avoidFirst = null, siz
     unlimited,
     answered: false,
     lastAnswer: null,
+    eliminated: [],
+    lifelines: unlimited
+      ? { charges: LIFELINE_CONFIG.start, max: LIFELINE_CONFIG.max, used: 0 }
+      : null,
     score: 0,
     streak: 0,
     bestStreak: 0,
@@ -180,8 +190,10 @@ export function answerCurrent(round, optionIndex) {
   if (round.answered) return round.lastAnswer;
   const question = currentQuestion(round);
   if (!question || optionIndex < 0 || optionIndex >= question.options.length) return null;
+  if (round.eliminated?.includes(optionIndex)) return null;
 
   const correct = optionIndex === question.correctIndex;
+  let lifelineEarned = false;
   round.answered = true;
   round.answers.push({
     code: question.country.code,
@@ -192,6 +204,14 @@ export function answerCurrent(round, optionIndex) {
     round.score += 1;
     round.streak += 1;
     round.bestStreak = Math.max(round.bestStreak, round.streak);
+    if (
+      round.lifelines
+      && round.lifelines.charges < round.lifelines.max
+      && round.streak % LIFELINE_CONFIG.streak === 0
+    ) {
+      round.lifelines.charges += 1;
+      lifelineEarned = true;
+    }
   } else {
     round.streak = 0;
   }
@@ -201,6 +221,56 @@ export function answerCurrent(round, optionIndex) {
     correct,
     correctIndex: question.correctIndex,
     answerLabel: answerLabel(question),
+    lifelineEarned,
+  };
+  return round.lastAnswer;
+}
+
+export function eliminateOptions(round) {
+  if (!round?.lifelines || round.answered) return [];
+  if (round.lifelines.charges <= 0 || round.eliminated?.length) return [];
+  const question = currentQuestion(round);
+  if (!question) return [];
+  const wrong = question.options
+    .map((_, index) => index)
+    .filter((index) => index !== question.correctIndex);
+  if (wrong.length < 2) return [];
+  const picked = shuffle(wrong).slice(0, 2);
+  round.eliminated = picked;
+  round.lifelines.charges -= 1;
+  round.lifelines.used += 1;
+  return picked;
+}
+
+export function skipQuestion(round) {
+  if (!round?.lifelines || round.answered) return false;
+  if (round.lifelines.charges <= 0) return false;
+  round.lifelines.charges -= 1;
+  round.lifelines.used += 1;
+  advanceRound(round);
+  return true;
+}
+
+export function expireQuestion(round) {
+  if (!round || round.answered) return null;
+  const question = currentQuestion(round);
+  if (!question) return null;
+  round.answered = true;
+  round.answers.push({
+    code: question.country.code,
+    continent: question.country.continent.en,
+    correct: false,
+    timedOut: true,
+  });
+  round.streak = 0;
+  round.lastAnswer = {
+    question,
+    optionIndex: null,
+    correct: false,
+    correctIndex: question.correctIndex,
+    answerLabel: answerLabel(question),
+    timeout: true,
+    lifelineEarned: false,
   };
   return round.lastAnswer;
 }
@@ -214,6 +284,9 @@ export function advanceRound(round) {
   }
   round.answered = false;
   round.lastAnswer = null;
+  round.eliminated = [];
+  round.timeLeft = round.timerSeconds ?? null;
+  round.deadline = null;
   return currentQuestion(round);
 }
 
