@@ -8,6 +8,10 @@
 > **Identidad final (dic 2026):** tras el laboratorio de 10 direcciones de `landings.html`, se implementó **Cartografía Helvética** (dirección 03): papel, tinta y rojo de señal; Space Grotesk + IBM Plex Mono; retícula y tablas; tema claro único. Sustituye la dirección “Atlas Nocturno” y el toggle de temas del plan original.
 >
 > **Duración de ronda (dic 2026):** además de las rondas de 10, se añadió un paso de preparación al elegir cada modo para escoger **10, 20, 50 o ilimitado**. En ilimitado se puede terminar en cualquier momento; los récords por modo se guardan como porcentaje de acierto.
+>
+> **PWA y comodines (dic 2026):** se añadieron `manifest.json`, service worker con shell offline y banderas visitadas, iconos y modo standalone. Los **comodines** existen solo en ilimitado: 2 iniciales (máximo 3), eliminar dos opciones o saltar pregunta, y recarga de 1 cada 5 aciertos seguidos. En rondas finitas no hay comodines.
+>
+> **Cronómetro (dic 2026):** la pantalla de preparación permite elegir sin cronómetro, 10, 20 o 30 segundos por pregunta. Si se agota, cuenta como fallo y revela la respuesta; la preferencia se guarda en `geodojo:v1:timer`.
 
 ---
 
@@ -169,7 +173,7 @@ Gratis, sin API key. Formato verificado de URLs (código ISO alpha-2 en minúscu
 - 4 opciones por pregunta, mezcladas (Fisher–Yates).
 - **Regla dura de distractores:** las 3 opciones incorrectas salen del **mismo continente** que la respuesta correcta. Un quiz donde los distractores son países de otro continente es trivial y aburrido; esta regla es la diferencia entre un quiz perezoso y uno bueno.
 - **Feedback inmediato:** correcta → verde + check; incorrecta → shake + se resalta la correcta. Se muestra una línea de feedback (Apéndice A) y el avance requiere click o tecla (que el usuario absorba la respuesta, no avanze por reflejo).
-- Puntaje: 1 punto por respuesta + **racha** visible; la racha se corta al fallar. Sin cronómetro en v1.
+- Puntaje: 1 punto por respuesta + **racha** visible; la racha se corta al fallar. **Cronómetro opcional** (10/20/30 s) desde dic 2026.
 - Encabezado de ronda: "Pregunta 3/10 · Racha 2" + barra de progreso ámbar.
 - Sin repetir la pregunta anterior inmediata (opciones y país).
 
@@ -402,7 +406,7 @@ Esfuerzo total estimado del agente: 15–20 h. Flujo sugerido: ejecutar **F0–F
 ### F6 — Extras opcionales (a voluntad del dueño, nunca antes)
 - **Desafío diario:** 10 preguntas iguales para todo el mundo cada día (PRNG con semilla = fecha, p. ej. mulberry32 + hash de YYYY-MM-DD), una sola participación al día, resultado compartible estilo Wordle: "GeoDojo 🌍 8/10 🔥 ¡juega tú! {url}". Es el mejor gancho viral posible para este sitio.
 - **Juego de mapa:** "¿dónde está X?" con clic sobre un mapa SVG (los contornos GeoJSON están en la carpeta `data/` de mledoze — ya verificado). Sube mucho el peso; solo si el dueño lo quiere.
-- PWA offline (manifest + service worker cacheando shell + banderas visitadas), modo contrarreloj, más idiomas (pt, fr), toggle "incluir territorios".
+- ~~PWA offline (manifest + service worker cacheando shell + banderas visitadas)~~ **Implementado (dic 2026)**, junto con comodines en ilimitado y cronómetro configurable por pregunta. Quedan modo contrarreloj, más idiomas (pt, fr) y toggle "incluir territorios".
 
 ---
 
@@ -467,7 +471,7 @@ Esfuerzo total estimado del agente: 15–20 h. Flujo sugerido: ejecutar **F0–F
 | `q.reverse` | {capital} es la capital de… | {capital} is the capital of… |
 | `q.continent` | ¿A qué continente pertenece {país}? | Which continent does {country} belong to? |
 | `fb.correct` | ¡Correcto! | Correct! |
-| `fb.wrong` | Casi. Era {respuesta}. | Not quite. It was {answer}. |
+| `fb.wrong` | Casi. Era {respuesta}. | Not quite. It was {respuesta}. |
 | `btn.next` | Siguiente | Next |
 | `btn.again` | Jugar otra vez | Play again |
 | `btn.home` | Cambiar modo | Change mode |
