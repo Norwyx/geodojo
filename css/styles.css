@@ -1180,19 +1180,17 @@ h2 {
   min-height: 174px;
 }
 
-.stimulus-continent {
-  gap: 12px;
-}
-
 .country-head {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 14px;
 }
 
 .country-flag {
   display: flex;
   flex: none;
+  max-width: 100%;
 }
 
 .flag-large {
@@ -1215,10 +1213,11 @@ h2 {
   background: var(--paper);
 }
 
-.flag-small {
+.flag-continent {
   display: block;
   width: auto;
-  height: 42px;
+  height: clamp(112px, 12vw, 160px);
+  max-width: 100%;
   object-fit: contain;
   border: 1px solid var(--ink);
   background: var(--paper);

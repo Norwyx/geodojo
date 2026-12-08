@@ -544,7 +544,7 @@ function buildStimulus(question, firstQuestion) {
   return el('div', { class: 'stimulus stimulus-continent' }, [
     el('div', { class: 'country-head' }, [
       el('span', { class: 'country-flag' }, [
-        flagImg(country.code, { size: 'w320', className: 'flag flag-small', loading: flagLoad }),
+        flagImg(country.code, { size: 'w320', className: 'flag flag-continent', loading: flagLoad, srcset: true }),
       ]),
       el('p', { class: 'stimulus-kicker', text: countryName(country) }),
     ]),
