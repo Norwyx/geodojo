@@ -56,6 +56,16 @@ const DURATION_KEY = 'geodojo:v1:duration';
 const DURATIONS = ['10', '20', '50', 'unlimited'];
 // TODO(DUEÑO) #1: crear la cuenta de Ko-fi y reemplazar TU_USUARIO.
 const DONATE_URL = 'https://ko-fi.com/TU_USUARIO';
+let deferredInstallPrompt = null;
+
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function isIOS() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
 
 const state = {
   screen: 'home',
@@ -172,6 +182,19 @@ function applyHeader() {
   if (skip) skip.textContent = t('a11y.skip');
 }
 
+async function installApp() {
+  if (!deferredInstallPrompt) return;
+  const prompt = deferredInstallPrompt;
+  deferredInstallPrompt = null;
+  prompt.prompt();
+  try {
+    await prompt.userChoice;
+  } catch {
+    /* el navegador decide */
+  }
+  renderFooter();
+}
+
 function renderFooter() {
   const footer = $('#site-footer');
   if (!footer) return;
@@ -186,6 +209,18 @@ function renderFooter() {
 
   const dash = el('span', { class: 'footer-sep', 'aria-hidden': 'true', text: '·' });
   const made = el('span', { class: 'footer-made', text: t('footer.made') });
+  const install = !isStandalone() && deferredInstallPrompt
+    ? el('button', {
+        class: 'footer-link footer-install',
+        type: 'button',
+        onclick: installApp,
+      }, [el('span', { class: 'footer-arrow', 'aria-hidden': 'true', text: '↓' }), el('span', { text: t('footer.install') })])
+    : null;
+  const iosHint = !isStandalone() && !deferredInstallPrompt && isIOS()
+    ? el('p', { class: 'footer-install-hint', text: t('footer.iosInstall') })
+    : null;
+
+  const row = install ? [install, dash, support, dash, made] : [support, dash, made];
 
   const credits = el('p', { class: 'footer-credits' }, [
     `${t('footer.dataLabel')}: `,
@@ -208,8 +243,9 @@ function renderFooter() {
 
   footer.append(
     el('div', { class: 'footer-inner' }, [
-      el('div', { class: 'footer-row' }, [support, dash, made]),
+      el('div', { class: 'footer-row' }, row),
       credits,
+      iosHint,
     ]),
   );
 }
@@ -1119,6 +1155,18 @@ function isInteractive(target) {
 function bindGlobalEvents() {
   $('#wordmark')?.addEventListener('click', () => showHome());
 
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    renderFooter();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    renderFooter();
+    toast(t('toast.appInstalled'));
+  });
+
   $('#lang-switch')?.addEventListener('click', (event) => {
     const button = event.target.closest('.lang-button');
     if (!button) return;
@@ -1157,6 +1205,17 @@ function bindGlobalEvents() {
   });
 }
 
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register(new URL('../sw.js', import.meta.url).href, { updateViaCache: 'none' })
+      .catch(() => {
+        /* sin service worker: la app sigue funcionando online */
+      });
+  });
+}
+
 function init() {
   initLang();
   renderChrome();
@@ -1168,6 +1227,7 @@ function init() {
   const footer = $('#site-footer');
   if (footer) footer.hidden = false;
   document.body.classList.add('is-ready');
+  registerServiceWorker();
 }
 
 init();
