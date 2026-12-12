@@ -2,7 +2,7 @@
 
 **Tu gimnasio de geografía** · Your geography gym
 
-Juego web para practicar **banderas, capitales y continentes**. Bilingüe español/inglés, sin anuncios, sin backend y sin paso de compilación. También se puede instalar como aplicación.
+Juego web para practicar **banderas, capitales y continentes**. Bilingüe español/inglés, sin registro, sin backend y sin paso de compilación. También se puede instalar como aplicación.
 
 **Demo:** <https://norwyx.github.io/geodojo/>
 

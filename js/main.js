@@ -272,13 +272,6 @@ function applyDocumentMeta() {
 }
 
 function applyHeader() {
-  const topline = $('#header-topline');
-  if (topline) topline.textContent = t('header.topline');
-  const counts = $('#header-counts');
-  if (counts) counts.textContent = t('header.counts', {
-    countries: COUNTRIES.length,
-    modes: String(MODES.length).padStart(2, '0'),
-  });
   const edition = $('#header-edition');
   if (edition) edition.textContent = t('header.edition');
   const wordmark = $('#wordmark');
@@ -326,7 +319,6 @@ function renderFooter() {
   }, [el('span', { class: 'footer-arrow', 'aria-hidden': 'true', text: '↗' }), el('span', { text: t('donate.footer') })]);
 
   const dash = el('span', { class: 'footer-sep', 'aria-hidden': 'true', text: '·' });
-  const made = el('span', { class: 'footer-made', text: t('footer.made') });
   const install = !isStandalone() && deferredInstallPrompt
     ? el('button', {
         class: 'footer-link footer-install',
@@ -338,7 +330,7 @@ function renderFooter() {
     ? el('p', { class: 'footer-install-hint', text: t('footer.iosInstall') })
     : null;
 
-  const row = install ? [install, dash, support, dash, made] : [support, dash, made];
+  const row = install ? [install, dash, support] : [support];
 
   const credits = el('p', { class: 'footer-credits' }, [
     `${t('footer.dataLabel')}: `,
