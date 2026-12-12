@@ -2,7 +2,7 @@
 
 **Tu gimnasio de geografía** · Your geography gym
 
-Juego web para practicar **banderas, capitales y continentes**. Bilingüe español/inglés, sin registro, sin backend y sin paso de compilación. También se puede instalar como aplicación.
+Juego web para practicar **banderas, capitales y continentes**. Bilingüe español/inglés, sin registro. También se puede instalar como aplicación.
 
 **Demo:** <https://norwyx.github.io/geodojo/>
 
@@ -16,19 +16,6 @@ Juego web para practicar **banderas, capitales y continentes**. Bilingüe españ
 - Interfaz en **español e inglés**.
 - **PWA instalable** con funcionamiento offline del shell y las banderas ya visitadas.
 - Navegación por teclado y diseño responsive.
-
-## Cómo correr en local
-
-Los módulos ES necesitan un servidor estático:
-
-```bash
-cd geodojo
-python3 -m http.server 8000
-```
-
-Abre <http://localhost:8000>. No hace falta `npm install` ni compilar nada.
-
-El service worker solo se registra en `localhost` o HTTPS.
 
 ## Instalar como app
 
