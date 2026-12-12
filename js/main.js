@@ -308,15 +308,24 @@ function renderFooter() {
   const footer = $('#site-footer');
   if (!footer) return;
   clear(footer);
+
   const support = el('a', {
-    class: 'footer-link footer-support',
+    class: 'btn btn-primary footer-support-button',
     href: DONATE_URL,
     target: '_blank',
     rel: 'noopener noreferrer',
-    'aria-label': t('donate.footerAria'),
-  }, [el('span', { class: 'footer-arrow', 'aria-hidden': 'true', text: '↗' }), el('span', { text: t('donate.footer') })]);
+    'aria-label': t('donate.buttonAria'),
+  }, [icon('cup', 'icon icon-small'), el('span', { text: t('donate.button') })]);
 
-  const dash = el('span', { class: 'footer-sep', 'aria-hidden': 'true', text: '·' });
+  const supportCard = el('section', { class: 'footer-support-card', 'aria-labelledby': 'footer-support-title' }, [
+    el('span', { class: 'footer-support-icon', 'aria-hidden': 'true' }, [icon('cup')]),
+    el('div', { class: 'footer-support-copy' }, [
+      el('p', { class: 'footer-support-title', id: 'footer-support-title', text: t('footer.supportTitle') }),
+      el('p', { class: 'footer-support-text', text: t('footer.supportText') }),
+    ]),
+    support,
+  ]);
+
   const install = !isStandalone() && deferredInstallPrompt
     ? el('button', {
         class: 'footer-link footer-install',
@@ -327,8 +336,6 @@ function renderFooter() {
   const iosHint = !isStandalone() && !deferredInstallPrompt && isIOS()
     ? el('p', { class: 'footer-install-hint', text: t('footer.iosInstall') })
     : null;
-
-  const row = install ? [install, dash, support] : [support];
 
   const credits = el('p', { class: 'footer-credits' }, [
     `${t('footer.dataLabel')}: `,
@@ -349,13 +356,18 @@ function renderFooter() {
     }),
   ]);
 
-  footer.append(
-    el('div', { class: 'footer-inner' }, [
-      el('div', { class: 'footer-row' }, row),
-      credits,
-      iosHint,
+  const bottom = el('div', { class: 'footer-bottom' }, [
+    el('div', { class: 'footer-brand' }, [
+      el('span', { class: 'footer-brand-name', text: 'GeoDojo' }),
+      el('p', {
+        class: 'footer-copyright',
+        text: t('footer.copyright', { year: new Date().getFullYear() }),
+      }),
     ]),
-  );
+    el('div', { class: 'footer-meta' }, [install, credits, iosHint]),
+  ]);
+
+  footer.append(el('div', { class: 'footer-inner' }, [supportCard, bottom]));
 }
 
 function renderChrome() {

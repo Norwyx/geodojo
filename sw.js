@@ -1,7 +1,7 @@
 // GeoDojo — service worker: shell offline, banderas visitadas y actualizaciones.
 // Al publicar cambios en el shell, sube VERSION para invalidar la caché anterior.
 
-const VERSION = 'v6';
+const VERSION = 'v7';
 const SHELL_CACHE = `geodojo-shell-${VERSION}`;
 const FLAG_CACHE = `geodojo-flags-${VERSION}`;
 const BASE = new URL('./', self.location).href;
