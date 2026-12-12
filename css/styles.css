@@ -187,21 +187,6 @@ h2 {
   background: var(--paper);
 }
 
-.header-top {
-  display: flex;
-  justify-content: flex-end;
-  align-items: stretch;
-  width: min(100%, var(--max-width));
-  min-height: 44px;
-  margin: 0 auto;
-  padding: 0 24px;
-  border-bottom: 1px solid var(--line);
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
 .lang-switch {
   display: flex;
   align-items: stretch;
@@ -276,15 +261,6 @@ h2 {
   height: 9px;
   margin-left: 3px;
   background: var(--accent);
-}
-
-.header-edition {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
 }
 
 /* --------------------------------------------------------------------------
@@ -2413,10 +2389,6 @@ h2 {
 }
 
 @media (max-width: 760px) {
-  .header-top {
-    padding: 0 16px;
-  }
-
   .header-main {
     min-height: 52px;
     padding: 7px 16px;
@@ -2541,10 +2513,6 @@ h2 {
 
   .wordmark {
     font-size: 1.45rem;
-  }
-
-  .header-edition {
-    font-size: 0.75rem;
   }
 
   .home-title {

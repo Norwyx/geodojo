@@ -272,8 +272,6 @@ function applyDocumentMeta() {
 }
 
 function applyHeader() {
-  const edition = $('#header-edition');
-  if (edition) edition.textContent = t('header.edition');
   const wordmark = $('#wordmark');
   if (wordmark) {
     wordmark.setAttribute('aria-label', `GeoDojo — ${t('nav.home')}`);
