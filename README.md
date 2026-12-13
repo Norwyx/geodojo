@@ -8,7 +8,7 @@ Juego web para practicar **banderas, capitales y continentes**. Bilingüe españ
 
 ## Qué incluye
 
-- **7 modos**: Banderas, Encuentra la bandera, Capitales, Bandera y capital, ¿De quién es esta capital?, Continentes y Mezcla.
+- **16 modos**: banderas, encuentra la bandera, capitales, bandera y capital, capital inversa, continentes, capital → bandera, bandera → continente, continente → país, el intruso, países vecinos, detalle de bandera, contrarreloj, supervivencia, reto diario y mezcla.
 - Rondas de **10, 20, 50 preguntas o ilimitadas**.
 - **Cronómetro opcional**: sin cronómetro, 10, 20 o 30 segundos por pregunta.
 - **Comodines en rondas ilimitadas**: eliminar dos opciones o saltar una pregunta. Se recuperan cada 5 aciertos seguidos.
@@ -24,7 +24,7 @@ Juego web para practicar **banderas, capitales y continentes**. Bilingüe españ
 
 ## Tecnología
 
-HTML, CSS y JavaScript con módulos nativos, sin dependencias. Los 195 países están en `data/countries.js`; la PWA usa `manifest.json` y `sw.js`.
+HTML, CSS y JavaScript con módulos nativos, sin dependencias. Los 195 países están en `data/countries.js`, las fronteras terrestres en `data/borders.js`, y la PWA usa `manifest.json` y `sw.js`.
 
 ## Privacidad
 
