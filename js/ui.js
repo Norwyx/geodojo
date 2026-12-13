@@ -1,5 +1,7 @@
 // GeoDojo — helpers de DOM, iconos dibujados a mano, banderas, toast y confeti.
 
+import { FLAG_SIZE } from '../data/flag-ratios.js';
+
 export const $ = (selector, root = document) => root.querySelector(selector);
 export const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -74,11 +76,14 @@ export function flagUrl(code, size = 'w320') {
 }
 
 export function flagImg(code, { size = 'w320', className = 'flag', loading = 'lazy', srcset = false } = {}) {
+  const [width, height] = FLAG_SIZE[code] || [320, 213];
   const props = {
     src: flagUrl(code, size),
     alt: '',
     'aria-hidden': 'true',
     class: className,
+    width,
+    height,
     decoding: 'async',
     loading,
   };

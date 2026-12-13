@@ -513,43 +513,6 @@ h2 {
   padding: 11px 16px;
 }
 
-.home-hint {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.flag-strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  margin-bottom: 24px;
-  border: 1px solid var(--ink);
-  background: var(--ink);
-}
-
-.flag-tile {
-  padding: 7px;
-  background: var(--paper);
-}
-
-.home-flag {
-  width: 100%;
-  height: 84px;
-  object-fit: cover;
-}
-
-.tile-code {
-  display: block;
-  padding-top: 5px;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-}
-
 .home-filter {
   display: flex;
   flex-wrap: wrap;
@@ -752,7 +715,7 @@ h2 {
 }
 
 .mode-head {
-  padding: 8px 0;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--ink);
   color: var(--muted);
   font-family: var(--mono);
@@ -768,7 +731,7 @@ h2 {
 .mode-row {
   width: 100%;
   min-height: 50px;
-  padding: 11px 0;
+  padding: 11px 12px;
   border: 0;
   border-bottom: 1px solid var(--line);
   background: transparent;
@@ -999,6 +962,19 @@ h2 {
     padding: 18px;
   }
 
+  .setup-duration .duration-switch,
+  .setup-timer .duration-switch {
+    display: inline-flex;
+    width: auto;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .setup-duration .duration-button,
+  .setup-timer .duration-button {
+    padding: 0 4px;
+  }
+
   .setup-actions {
     display: grid;
     grid-template-columns: 1fr;
@@ -1020,15 +996,6 @@ h2 {
     font-size: 2.7rem;
   }
 
-  .setup-duration .duration-switch,
-  .setup-timer .duration-switch {
-    display: flex;
-    flex-wrap: wrap;
-  }
-
-  .setup-timer .duration-button {
-    padding: 0 4px;
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1328,6 +1295,30 @@ h2 {
   gap: 20px;
 }
 
+.question-main.is-flag-centered {
+  align-items: center;
+  text-align: center;
+}
+
+.question-main.is-flag-centered .question-title {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.question-card.is-country-flag {
+  grid-template-columns: 1fr;
+}
+
+.question-main.is-country-flag {
+  align-items: center;
+  text-align: center;
+}
+
+.question-main.is-country-flag .question-title {
+  text-align: center;
+  text-wrap: balance;
+}
+
 .question-answers {
   gap: 12px;
 }
@@ -1365,9 +1356,10 @@ h2 {
 
 .flag-large {
   display: block;
-  width: min(340px, 100%);
+  width: auto;
   height: auto;
-  aspect-ratio: 3 / 2;
+  max-width: min(340px, 100%);
+  max-height: 232px;
   object-fit: contain;
   border: 1px solid var(--ink);
   background: var(--paper);
@@ -1375,9 +1367,10 @@ h2 {
 
 .flag-medium {
   display: block;
-  width: min(260px, 100%);
+  width: auto;
   height: auto;
-  aspect-ratio: 3 / 2;
+  max-width: min(260px, 100%);
+  max-height: 174px;
   object-fit: contain;
   border: 1px solid var(--ink);
   background: var(--paper);
@@ -1412,7 +1405,8 @@ h2 {
 }
 
 .country-display,
-.capital-display {
+.capital-display,
+.continent-display {
   max-width: 100%;
   font-family: var(--sans);
   font-size: clamp(2.2rem, 4.2vw, 3.45rem);
@@ -1603,9 +1597,10 @@ h2 {
 }
 
 .option-flag-img {
-  width: 100%;
+  width: auto;
   height: auto;
-  aspect-ratio: 3 / 2;
+  max-width: 100%;
+  max-height: 92px;
   object-fit: contain;
   border: 1px solid var(--line);
   background: var(--paper);
@@ -1677,10 +1672,23 @@ h2 {
   text-align: right;
 }
 
+.flag-detail {
+  width: min(320px, 100%);
+  aspect-ratio: 3 / 2;
+  border: 1px solid var(--ink);
+  background-color: var(--paper);
+  background-repeat: no-repeat;
+}
+
+.stimulus-detail {
+  gap: 9px;
+}
+
 .flag-mini {
   display: block;
-  width: 24px;
+  width: auto;
   height: 16px;
+  max-width: 28px;
   flex: none;
   object-fit: contain;
   border: 1px solid var(--line);
@@ -1905,46 +1913,6 @@ h2 {
 
 .summary-actions .btn {
   width: 100%;
-}
-
-.donate-card {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  margin-top: 13px;
-  padding: 13px 15px;
-  border: 1px solid var(--accent);
-  border-left: 4px solid var(--accent);
-  background: var(--accent-soft);
-}
-
-.donate-card-icon {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  flex: none;
-  color: var(--accent);
-}
-
-.donate-card-icon .icon {
-  width: 20px;
-  height: 20px;
-}
-
-.donate-card-text {
-  flex: 1;
-  color: var(--ink-2);
-  font-size: 0.76rem;
-  line-height: 1.4;
-}
-
-.donate-card-button {
-  flex: none;
-  min-height: 44px;
-  padding: 7px 11px;
-  border-color: var(--ink);
-  font-size: 0.75rem;
 }
 
 /* --------------------------------------------------------------------------
@@ -2403,10 +2371,6 @@ h2 {
     flex-wrap: wrap;
   }
 
-  .flag-strip {
-    margin-top: 4px;
-  }
-
   .question-card {
     grid-template-columns: 1fr;
     gap: 22px;
@@ -2465,14 +2429,6 @@ h2 {
     font-size: clamp(3.1rem, 11vw, 4.4rem);
   }
 
-  .flag-tile {
-    padding: 6px;
-  }
-
-  .home-flag {
-    height: 62px;
-  }
-
   .home-filter {
     gap: 9px 14px;
   }
@@ -2522,7 +2478,7 @@ h2 {
   }
 
   .flag-large {
-    width: min(310px, 100%);
+    max-width: min(310px, 100%);
   }
 
   .question-title {
@@ -2540,18 +2496,6 @@ h2 {
 
   .summary-actions {
     grid-template-columns: 1fr;
-  }
-
-  .donate-card {
-    flex-wrap: wrap;
-  }
-
-  .donate-card-text {
-    flex-basis: calc(100% - 44px);
-  }
-
-  .donate-card-button {
-    margin-left: 41px;
   }
 
   .progress-global {
@@ -2603,6 +2547,37 @@ h2 {
   }
 }
 
+@media (max-width: 628px) {
+  .filter-group {
+    width: 100%;
+    align-items: flex-start;
+  }
+
+  .filter-group .chips {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 8px;
+    border: 0;
+    background: transparent;
+  }
+
+  .filter-group .chip {
+    flex: 0 0 auto;
+    justify-content: center;
+    width: auto;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+  }
+
+  .filter-group .chip.is-active {
+    background: var(--ink);
+    color: var(--paper);
+  }
+}
+
 @media (max-width: 520px) {
   .header-main {
     gap: 10px;
@@ -2636,14 +2611,6 @@ h2 {
 
   .lifeline-hint {
     width: 100%;
-  }
-
-  .flag-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .flag-tile:nth-child(n + 3) {
-    border-top: 1px solid var(--ink);
   }
 
   .chip {
@@ -2697,12 +2664,16 @@ h2 {
   }
 
   .flag-large {
-    width: min(280px, 100%);
+    max-width: min(280px, 100%);
   }
 
   .option-flag-option {
     min-height: 92px;
     padding: 7px;
+  }
+
+  .option-flag-img {
+    max-height: 76px;
   }
 
   .options-flags {
@@ -2731,10 +2702,6 @@ h2 {
 
   .score-total {
     font-size: 0.25em;
-  }
-
-  .donate-card {
-    padding: 11px;
   }
 
   .big-percent {

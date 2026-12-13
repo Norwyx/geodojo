@@ -9,6 +9,7 @@ import {
   continentLabel,
   modeLabel,
   MODES,
+  FORMAT_MODES,
 } from './i18n.js';
 import {
   $,
@@ -18,6 +19,7 @@ import {
   icon,
   flagImg,
   flagMini,
+  flagUrl,
   toast,
   confetti,
   focusHeading,
@@ -60,8 +62,11 @@ const DURATION_KEY = 'geodojo:v1:duration';
 const TIMER_KEY = 'geodojo:v1:timer';
 const DURATIONS = ['10', '20', '50', 'unlimited'];
 const TIMERS = [0, 10, 20, 30];
+const GLOBAL_MODES = new Set(['continent', 'mixed', 'flagContinent', 'continentCountry', 'oddOneOut']);
+const TIME_ATTACK_SECONDS = 60;
+const DAILY_SIZE = 10;
 // TODO(DUEÑO) #1: crear la cuenta de Ko-fi y reemplazar TU_USUARIO.
-const DONATE_URL = 'https://ko-fi.com/TU_USUARIO';
+const DONATE_URL = 'https://buymeacoffee.com/norwyx';
 let deferredInstallPrompt = null;
 
 function isStandalone() {
@@ -227,6 +232,54 @@ function tickQuestionTimer(round) {
     clearQuestionTimer();
     timeOutQuestion();
   }
+}
+
+function startRoundTimer(round) {
+  if (round.format === 'timeAttack') {
+    startGlobalTimer(round);
+    return;
+  }
+  startQuestionTimer(round);
+}
+
+function startGlobalTimer(round) {
+  clearQuestionTimer();
+  if (round.format !== 'timeAttack' || round.answered || state.screen !== 'quiz') return;
+  if (round.globalLeft === null || round.globalLeft === undefined) {
+    round.globalLeft = round.globalSeconds || TIME_ATTACK_SECONDS;
+  }
+  if (round.globalDeadline === null || round.globalDeadline === undefined) {
+    round.globalDeadline = Date.now() + round.globalLeft * 1000;
+  }
+  const remaining = Math.max(0, Math.ceil((round.globalDeadline - Date.now()) / 1000));
+  round.globalLeft = remaining;
+  updateTimerUI(round, remaining);
+  if (remaining <= 0) {
+    finishRound();
+    return;
+  }
+  questionTimer = window.setInterval(() => tickGlobalTimer(round), 250);
+}
+
+function tickGlobalTimer(round) {
+  if (state.round !== round || state.screen !== 'quiz' || round.answered || round.format !== 'timeAttack') {
+    clearQuestionTimer();
+    return;
+  }
+  const remainingMs = round.globalDeadline - Date.now();
+  const remaining = Math.max(0, Math.ceil(remainingMs / 1000));
+  round.globalLeft = remaining;
+  updateTimerUI(round, remaining);
+  if (remainingMs <= 0) {
+    clearQuestionTimer();
+    finishRound();
+  }
+}
+
+function pauseGlobalTimer(round) {
+  if (round.format !== 'timeAttack' || !round.globalDeadline) return;
+  round.globalLeft = Math.max(0, Math.ceil((round.globalDeadline - Date.now()) / 1000));
+  round.globalDeadline = null;
 }
 
 function timeOutQuestion() {
@@ -404,8 +457,12 @@ function showProgress({ focus = true } = {}) {
   renderProgress({ focus });
 }
 
+function isGlobalMode(mode) {
+  return GLOBAL_MODES.has(mode);
+}
+
 function startRound(mode) {
-  const continent = mode === 'continent' || mode === 'mixed' ? 'all' : state.continent;
+  const continent = isGlobalMode(mode) ? 'all' : state.continent;
   const size = state.duration === 'unlimited' ? 'unlimited' : Number(state.duration);
   state.mode = mode;
   state.summary = null;
@@ -417,25 +474,60 @@ function startRound(mode) {
   renderQuiz({ focus: true });
 }
 
-function pad2(value) {
-  return String(value).padStart(2, '0');
+function dailySeed() {
+  const now = new Date();
+  return Number(
+    `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, '0')}${String(now.getUTCDate()).padStart(2, '0')}`,
+  );
 }
 
-function homeFlagTile(code, label) {
-  return el('div', { class: 'flag-tile' }, [
-    flagImg(code, { size: 'w320', className: 'home-flag', loading: 'lazy' }),
-    el('span', { class: 'tile-code', text: label }),
-  ]);
+function startSpecialRound(mode) {
+  state.mode = mode;
+  state.summary = null;
+  let round;
+  if (mode === 'daily') {
+    round = createRound('mixed', 'all', {
+      size: DAILY_SIZE,
+      seed: dailySeed(),
+      useReview: false,
+    });
+  } else {
+    round = createRound('mixed', 'all', {
+      size: 'unlimited',
+      avoidFirst: state.lastCountryCode,
+    });
+  }
+  round.mode = mode;
+  round.format = mode;
+  round.timerSeconds = 0;
+  round.timeLeft = null;
+  round.deadline = null;
+  round.lifelines = null;
+  if (mode === 'timeAttack') {
+    round.globalSeconds = TIME_ATTACK_SECONDS;
+    round.globalLeft = TIME_ATTACK_SECONDS;
+    round.globalDeadline = null;
+  }
+  if (mode === 'survival') {
+    round.survivalOver = false;
+  }
+  state.round = round;
+  showScreen('quiz');
+  renderQuiz({ focus: true });
+}
+
+function pad2(value) {
+  return String(value).padStart(2, '0');
 }
 
 function modeRow(mode) {
   const bestPct = getModeStats(mode).bestPct;
   const number = MODES.indexOf(mode) + 1;
   return el('button', {
-    class: `mode-row${mode === 'mixed' ? ' mixed' : ''}`,
+    class: `mode-row${mode === 'mixed' ? ' mixed' : ''}${FORMAT_MODES.includes(mode) ? ' format' : ''}`,
     type: 'button',
     dataset: { mode },
-    onclick: () => openSetup(mode),
+    onclick: () => (FORMAT_MODES.includes(mode) ? startSpecialRound(mode) : openSetup(mode)),
   }, [
     el('span', { class: 'row-num', text: pad2(number) }),
     el('span', { class: 'row-name', text: modeLabel(mode) }),
@@ -472,16 +564,8 @@ function renderHome({ focus = false } = {}) {
           el('span', { text: t('home.start') }),
           icon('arrowRight', 'icon icon-small'),
         ]),
-        el('span', { class: 'home-hint', text: t('home.startHint') }),
       ]),
     ]),
-  ]);
-
-  const flags = el('div', { class: 'flag-strip', 'aria-hidden': 'true' }, [
-    homeFlagTile('co', 'CO / 01'),
-    homeFlagTile('jp', 'JP / 02'),
-    homeFlagTile('ke', 'KE / 03'),
-    homeFlagTile('fr', 'FR / 04'),
   ]);
 
   const chipButtons = [
@@ -536,7 +620,7 @@ function renderHome({ focus = false } = {}) {
     modeTable,
   ]);
 
-  screen.append(hero, flags, filter, modes);
+  screen.append(hero, filter, modes);
   if (focus) focusHeading($('.home-title', screen));
 }
 
@@ -557,7 +641,7 @@ function renderSetup({ focus = false } = {}) {
   const screen = $('#screen-setup');
   clear(screen);
 
-  const globalMode = mode === 'continent' || mode === 'mixed';
+  const globalMode = isGlobalMode(mode);
   const where = continentLabel(globalMode ? 'all' : state.continent);
   const modeName = modeLabel(mode);
   const bestPct = getModeStats(mode).bestPct;
@@ -705,7 +789,7 @@ function buildStimulus(question, firstQuestion) {
   const country = question.country;
   const flagLoad = firstQuestion ? 'eager' : 'lazy';
 
-  if (question.mode === 'flag' || question.mode === 'flagCapital') {
+  if (question.mode === 'flag' || question.mode === 'flagCapital' || question.mode === 'flagContinent') {
     return el('div', { class: 'stimulus stimulus-flag' }, [
       el('div', { class: 'flag-stage' }, [
         flagImg(country.code, { size: 'w320', className: 'flag flag-large', loading: flagLoad, srcset: true }),
@@ -713,11 +797,26 @@ function buildStimulus(question, firstQuestion) {
     ]);
   }
 
-  if (question.mode === 'countryFlag') {
-    return el('div', { class: 'stimulus stimulus-country' }, [
-      el('p', { class: 'stimulus-label', text: t('stimulus.countryLabel') }),
-      el('p', { class: 'country-display', text: countryName(country) }),
+  if (question.mode === 'flagDetail') {
+    const detail = question.detail || { zoom: 2.2, x: 50, y: 50 };
+    const detailStyle = [
+      `background-image:url("${flagUrl(country.code, 'w640')}")`,
+      `background-size:${Math.round(detail.zoom * 100)}% auto`,
+      `background-position:${detail.x}% ${detail.y}%`,
+    ].join(';');
+    return el('div', { class: 'stimulus stimulus-detail' }, [
+      el('div', {
+        class: 'flag-detail',
+        role: 'img',
+        'aria-label': t('stimulus.flagDetailLabel'),
+        style: detailStyle,
+      }),
+      el('p', { class: 'stimulus-label', text: t('stimulus.flagDetailLabel') }),
     ]);
+  }
+
+  if (question.mode === 'countryFlag') {
+    return null;
   }
 
   if (question.mode === 'capital') {
@@ -729,10 +828,34 @@ function buildStimulus(question, firstQuestion) {
     ]);
   }
 
-  if (question.mode === 'reverse') {
+  if (question.mode === 'reverse' || question.mode === 'capitalFlag') {
     return el('div', { class: 'stimulus stimulus-reverse' }, [
       el('p', { class: 'stimulus-label', text: t('stimulus.capitalLabel') }),
       el('p', { class: 'capital-display', text: capitalName(country) }),
+    ]);
+  }
+
+  if (question.mode === 'continentCountry') {
+    return el('div', { class: 'stimulus stimulus-continent-name' }, [
+      el('p', { class: 'stimulus-label', text: t('stimulus.continentLabel') }),
+      el('p', { class: 'continent-display', text: continentLabel(country.continent.en) }),
+    ]);
+  }
+
+  if (question.mode === 'neighbors') {
+    return el('div', { class: 'stimulus stimulus-continent' }, [
+      el('div', { class: 'country-head' }, [
+        el('span', { class: 'country-flag' }, [
+          flagImg(question.target.code, { size: 'w320', className: 'flag flag-continent', loading: flagLoad, srcset: true }),
+        ]),
+        el('p', { class: 'stimulus-kicker', text: countryName(question.target) }),
+      ]),
+    ]);
+  }
+
+  if (question.mode === 'oddOneOut') {
+    return el('div', { class: 'stimulus stimulus-odd' }, [
+      el('p', { class: 'stimulus-label', text: t('stimulus.oddLabel') }),
     ]);
   }
 
@@ -881,8 +1004,11 @@ function renderQuiz({ focus = false } = {}) {
     id: 'streak-chip',
   }, [el('span', { class: 'streak-square', 'aria-hidden': 'true' }), el('span', { id: 'streak-text', text: t('round.streak', { n: round.streak }) })]);
 
-  const timerLeft = round.timeLeft ?? round.timerSeconds ?? 0;
-  const timerChip = round.timerSeconds
+  const isTimeAttack = round.format === 'timeAttack';
+  const timerLeft = isTimeAttack
+    ? (round.globalLeft ?? round.globalSeconds ?? 0)
+    : (round.timeLeft ?? round.timerSeconds ?? 0);
+  const timerChip = (round.timerSeconds || isTimeAttack)
     ? el('span', {
         class: 'timer-chip',
         id: 'timer-chip',
@@ -900,15 +1026,18 @@ function renderQuiz({ focus = false } = {}) {
       ])
     : null;
 
+  const progressText = round.format === 'timeAttack'
+    ? t('round.progressTimeAttack', { n: round.index + 1 })
+    : round.format === 'survival'
+      ? t('round.progressSurvival', { n: round.index + 1 })
+      : round.unlimited
+        ? t('round.progressUnlimited', { n: round.index + 1 })
+        : t('round.progress', { n: round.index + 1, total: round.size });
+
   const top = el('div', { class: 'quiz-top' }, [
     topActions,
     el('div', { class: 'quiz-meta' }, [
-      el('span', {
-        class: 'quiz-progress-text',
-        text: round.unlimited
-          ? t('round.progressUnlimited', { n: round.index + 1 })
-          : t('round.progress', { n: round.index + 1, total: round.size }),
-      }),
+      el('span', { class: 'quiz-progress-text', text: progressText }),
       el('div', { class: 'quiz-meta-chips' }, [timerChip, streakChip]),
     ]),
   ]);
@@ -941,7 +1070,7 @@ function renderQuiz({ focus = false } = {}) {
     text: questionPrompt(question),
   });
 
-  const flagChoices = question.mode === 'countryFlag';
+  const flagChoices = question.mode === 'countryFlag' || question.mode === 'capitalFlag';
   const options = el('div', {
     class: flagChoices ? 'options options-flags' : 'options',
     role: 'group',
@@ -954,7 +1083,7 @@ function renderQuiz({ focus = false } = {}) {
       ? [
           el('span', { class: 'option-num', text: String(index + 1) }),
           el('span', { class: 'option-flag' }, [
-            flagImg(option.code, { size: 'w320', className: 'flag option-flag-img', loading: 'lazy', srcset: true }),
+            flagImg(option.code, { size: 'w320', className: 'flag option-flag-img', loading: round.index === 0 ? 'eager' : 'lazy', srcset: true }),
           ]),
           el('span', { class: 'sr-only', text: t('a11y.flagOption', { country: label }) }),
         ]
@@ -985,17 +1114,26 @@ function renderQuiz({ focus = false } = {}) {
     'aria-live': 'polite',
   });
 
+  const nextLabel = round.format === 'survival' && round.survivalOver
+    ? t('btn.finish')
+    : (!round.unlimited && round.index + 1 === round.size ? t('btn.finish') : t('btn.next'));
   const next = el('button', {
     class: 'btn btn-primary next-button',
     id: 'next-button',
     type: 'button',
     hidden: true,
     onclick: () => advance(),
-  }, [el('span', { text: !round.unlimited && round.index + 1 === round.size ? t('btn.finish') : t('btn.next') }), icon('arrowRight', 'icon icon-small')]);
+  }, [el('span', { text: nextLabel }), icon('arrowRight', 'icon icon-small')]);
 
-  const main = el('div', { class: 'question-main' }, [stimulus, title]);
+  const centeredFlag = ['flag', 'flagCapital', 'flagContinent'].includes(question.mode);
+  const countryFlagMode = question.mode === 'countryFlag';
+  const main = el('div', {
+    class: `question-main${centeredFlag ? ' is-flag-centered' : ''}${countryFlagMode ? ' is-country-flag' : ''}`,
+  }, [stimulus, title]);
   const answers = el('div', { class: 'question-answers' }, [options, feedback, next]);
-  const card = el('div', { class: 'question-card' }, [main, answers]);
+  const card = el('div', {
+    class: `question-card${countryFlagMode ? ' is-country-flag' : ''}`,
+  }, [main, answers]);
 
   const foot = el('div', { class: 'quiz-foot' }, [
     el('span', { class: 'quiz-score', id: 'quiz-score', text: t('round.score', { n: round.score }) }),
@@ -1007,7 +1145,7 @@ function renderQuiz({ focus = false } = {}) {
   if (round.answered && round.lastAnswer) {
     paintAnswer(round.lastAnswer, { focusNext: false });
   } else {
-    startQuestionTimer(round);
+    startRoundTimer(round);
   }
 
   if (focus) focusHeading(title);
@@ -1015,7 +1153,7 @@ function renderQuiz({ focus = false } = {}) {
 
 function feedbackText(result) {
   const question = result.question;
-  if (question.mode === 'countryFlag') {
+  if (question.mode === 'countryFlag' || question.mode === 'capitalFlag') {
     if (result.timeout) return t('fb.timeout.flag');
     return result.correct ? t('fb.correct') : t('fb.wrong.flag');
   }
@@ -1115,10 +1253,16 @@ function answerAt(index) {
   if (!round || round.answered) return;
   const result = answerCurrent(round, index);
   if (!result) return;
+  pauseGlobalTimer(round);
   clearQuestionTimer();
   round.deadline = null;
   recordAnswer(round.mode, result.question.country.code, result.correct);
   paintAnswer(result);
+  if (round.format === 'survival' && !result.correct) {
+    round.survivalOver = true;
+    const label = $('#next-button span');
+    if (label) label.textContent = t('btn.finish');
+  }
   if (result.lifelineEarned) {
     const count = $('#lifeline-count');
     if (count && !prefersReducedMotion()) {
@@ -1134,6 +1278,10 @@ function advance() {
   const round = state.round;
   if (!round || !round.answered) return;
   clearQuestionTimer();
+  if (round.format === 'survival' && round.survivalOver) {
+    finishRound();
+    return;
+  }
   if (round.unlimited) {
     advanceRound(round);
     renderQuiz({ focus: true });
@@ -1153,6 +1301,12 @@ function finishRound() {
   clearQuestionTimer();
   const total = round.unlimited ? round.answers.length : (round.size || round.answers.length);
   if (!total) {
+    if (round.format === 'timeAttack' || round.format === 'survival') {
+      state.summary = { round, newBest: false, previousBest: null, total: 0 };
+      showScreen('summary');
+      renderSummary({ focus: true });
+      return;
+    }
     showHome();
     return;
   }
@@ -1179,11 +1333,17 @@ function renderSummary({ focus = false } = {}) {
   const mode = modeLabel(round.mode);
   const where = continentLabel(round.continentKey);
   const ratio = total ? round.score / total : 0;
-  const noteKey = round.unlimited ? 'summary.note.endless'
-    : round.score === total ? 'summary.note.perfect'
-      : ratio >= 0.7 ? 'summary.note.high'
-        : ratio >= 0.4 ? 'summary.note.mid'
-          : 'summary.note.low';
+  const noteKey = round.format === 'timeAttack'
+    ? 'summary.note.timeAttack'
+    : round.format === 'survival'
+      ? 'summary.note.survival'
+      : round.format === 'daily'
+        ? 'summary.note.daily'
+        : round.unlimited ? 'summary.note.endless'
+          : round.score === total ? 'summary.note.perfect'
+            : ratio >= 0.7 ? 'summary.note.high'
+              : ratio >= 0.4 ? 'summary.note.mid'
+                : 'summary.note.low';
 
   const header = el('div', { class: 'summary-head' }, [
     el('p', { class: 'eyebrow' }, [
@@ -1232,7 +1392,7 @@ function renderSummary({ focus = false } = {}) {
   const note = el('p', { class: 'summary-note', text: t(noteKey) });
 
   const actions = el('div', { class: 'summary-actions' }, [
-    el('button', { class: 'btn btn-primary', type: 'button', onclick: () => startRound(round.mode) }, [
+    el('button', { class: 'btn btn-primary', type: 'button', onclick: () => (FORMAT_MODES.includes(round.mode) ? startSpecialRound(round.mode) : startRound(round.mode)) }, [
       icon('compass', 'icon icon-small'),
       el('span', { text: t('btn.again') }),
     ]),
@@ -1245,22 +1405,9 @@ function renderSummary({ focus = false } = {}) {
     ]),
   ]);
 
-  const donate = el('aside', { class: 'donate-card' }, [
-    el('span', { class: 'donate-card-icon' }, [icon('cup')]),
-    el('p', { class: 'donate-card-text', text: t('donate.cta') }),
-    el('a', {
-      class: 'btn btn-secondary donate-card-button',
-      href: DONATE_URL,
-      target: '_blank',
-      rel: 'noopener noreferrer',
-      'aria-label': t('donate.buttonAria'),
-    }, [el('span', { text: t('donate.button') })]),
-  ]);
-
   screen.append(
     header,
     el('div', { class: 'summary-card' }, [scoreHero, bestStreak, note, breakdown, actions]),
-    donate,
   );
 
   if (focus) focusHeading($('.summary-title', screen));
@@ -1534,6 +1681,13 @@ function bindGlobalEvents() {
 
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register(new URL('../sw.js', import.meta.url).href, { updateViaCache: 'none' })
