@@ -51,6 +51,8 @@ import {
   getModeRows,
   getContinentRows,
   getReviewCountries,
+  getActivity,
+  getAchievements,
   recordAnswer,
   recordRound,
   clearStats,
@@ -65,6 +67,18 @@ const TIMERS = [0, 10, 20, 30];
 const GLOBAL_MODES = new Set(['continent', 'mixed', 'flagContinent', 'continentCountry', 'oddOneOut']);
 const TIME_ATTACK_SECONDS = 60;
 const DAILY_SIZE = 10;
+const ROUND_KEY = 'geodojo:v1:round';
+const DAILY_KEY = 'geodojo:v1:daily';
+const ACHIEVEMENTS = [
+  { id: 'first', icon: 'award' },
+  { id: 'perfect', icon: 'check' },
+  { id: 'streak10', icon: 'flame' },
+  { id: 'streak25', icon: 'flame' },
+  { id: 'streak50', icon: 'flame' },
+  { id: 'explorer', icon: 'compass' },
+  { id: 'daily3', icon: 'award' },
+  { id: 'daily7', icon: 'award' },
+];
 // TODO(DUEÑO) #1: crear la cuenta de Ko-fi y reemplazar TU_USUARIO.
 const DONATE_URL = 'https://buymeacoffee.com/norwyx';
 let deferredInstallPrompt = null;
@@ -291,6 +305,176 @@ function timeOutQuestion() {
   if (!result) return;
   recordAnswer(round.mode, result.question.country.code, false);
   paintAnswer(result);
+  saveCurrentRound();
+}
+
+function localDateKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function dailyDateKey(date = new Date()) {
+  return localDateKey(date);
+}
+
+function previousDateKey(key) {
+  const date = new Date(`${key}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() - 1);
+  return date.toISOString().slice(0, 10);
+}
+
+function loadDaily() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(DAILY_KEY) || 'null');
+    if (!raw || typeof raw !== 'object') return { lastDate: null, streak: 0, result: null };
+    return {
+      lastDate: typeof raw.lastDate === 'string' ? raw.lastDate : null,
+      streak: Number(raw.streak) || 0,
+      result: raw.result && typeof raw.result === 'object' ? raw.result : null,
+    };
+  } catch {
+    return { lastDate: null, streak: 0, result: null };
+  }
+}
+
+function saveDaily(value) {
+  try {
+    localStorage.setItem(DAILY_KEY, JSON.stringify(value));
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
+function getDailyToday() {
+  const daily = loadDaily();
+  return daily.result?.date === dailyDateKey() ? daily.result : null;
+}
+
+function recordDailyResult(round) {
+  const today = round.dailyDate || dailyDateKey();
+  const previous = loadDaily();
+  if (previous.lastDate === today) return previous.streak;
+  const streak = previous.lastDate === previousDateKey(today) ? previous.streak + 1 : 1;
+  const result = {
+    date: today,
+    score: round.score,
+    total: round.answers.length,
+    results: round.answers.map((answer) => answer.correct),
+  };
+  saveDaily({ lastDate: today, streak, result });
+  return streak;
+}
+
+function dailySquares(results) {
+  return results.map((correct) => (correct ? '🟩' : '🟥')).join('');
+}
+
+async function shareText(text) {
+  const url = new URL(window.location.href);
+  url.search = '';
+  url.hash = '';
+  const payload = { title: t('share.title'), text, url: url.toString() };
+  try {
+    if (navigator.share) {
+      await navigator.share(payload);
+      return;
+    }
+    const ok = await copyText(`${text}\n${url}`);
+    toast(ok ? t('toast.copied') : t('toast.copyFailed'));
+  } catch (error) {
+    if (error?.name === 'AbortError') return;
+    const ok = await copyText(`${text}\n${url}`);
+    toast(ok ? t('toast.copied') : t('toast.copyFailed'));
+  }
+}
+
+async function shareDailyResult(result, streak) {
+  await shareText([
+    `${t('daily.shareTitle')} · ${result.date}`,
+    dailySquares(result.results || []),
+    `${result.score}/${result.total} · ${t(streak === 1 ? 'daily.shareMetaOne' : 'daily.shareMeta', { streak })}`,
+  ].join('\n'));
+}
+
+function shareCurrentResult(round) {
+  if (round.format === 'daily') {
+    const daily = loadDaily();
+    if (daily.result?.date === dailyDateKey()) {
+      shareDailyResult(daily.result, daily.streak);
+      return;
+    }
+  }
+  sharePage();
+}
+
+function clearSavedRound() {
+  try {
+    localStorage.removeItem(ROUND_KEY);
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
+function loadSavedRound() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ROUND_KEY) || 'null');
+    if (!raw?.round) return null;
+    const { round } = raw;
+    if (!Array.isArray(round.questions) || !round.questions.length || !Array.isArray(round.answers) || typeof round.mode !== 'string') {
+      clearSavedRound();
+      return null;
+    }
+    if (round.format === 'daily') {
+      if (round.dailyDate !== dailyDateKey() || getDailyToday()) {
+        clearSavedRound();
+        return null;
+      }
+    }
+    return raw;
+  } catch {
+    clearSavedRound();
+    return null;
+  }
+}
+
+function saveCurrentRound() {
+  const round = state.round;
+  if (!round || state.screen !== 'quiz') return;
+  try {
+    if (round.deadline) {
+      round.timeLeft = Math.max(0, Math.ceil((round.deadline - Date.now()) / 1000));
+    }
+    if (round.globalDeadline) {
+      round.globalLeft = Math.max(0, Math.ceil((round.globalDeadline - Date.now()) / 1000));
+    }
+    const snapshot = JSON.parse(JSON.stringify(round));
+    snapshot.deadline = null;
+    snapshot.globalDeadline = null;
+    localStorage.setItem(ROUND_KEY, JSON.stringify({
+      version: 1,
+      savedAt: Date.now(),
+      round: snapshot,
+    }));
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
+function resumeSavedRound() {
+  const saved = loadSavedRound();
+  if (!saved) {
+    renderHome({ focus: false });
+    return;
+  }
+  const { round } = saved;
+  state.mode = round.mode;
+  state.round = round;
+  state.summary = null;
+  state.setupMode = null;
+  round.deadline = null;
+  round.globalDeadline = null;
+  showScreen('quiz');
+  renderQuiz({ focus: true });
+  toast(t('toast.resumed'));
 }
 
 function lifelineHintText(round) {
@@ -443,6 +627,7 @@ function showScreen(name) {
 }
 
 function showHome({ focus = true } = {}) {
+  saveCurrentRound();
   state.round = null;
   state.summary = null;
   state.setupMode = null;
@@ -475,13 +660,26 @@ function startRound(mode) {
 }
 
 function dailySeed() {
-  const now = new Date();
-  return Number(
-    `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, '0')}${String(now.getUTCDate()).padStart(2, '0')}`,
-  );
+  return Number(dailyDateKey().replaceAll('-', ''));
 }
 
 function startSpecialRound(mode) {
+  if (mode === 'review') {
+    startReviewRound();
+    return;
+  }
+  if (mode === 'daily') {
+    if (getDailyToday()) {
+      toast(t('daily.already'));
+      document.getElementById('daily-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const saved = loadSavedRound();
+    if (saved?.round?.format === 'daily') {
+      resumeSavedRound();
+      return;
+    }
+  }
   state.mode = mode;
   state.summary = null;
   let round;
@@ -491,6 +689,7 @@ function startSpecialRound(mode) {
       seed: dailySeed(),
       useReview: false,
     });
+    round.dailyDate = dailyDateKey();
   } else {
     round = createRound('mixed', 'all', {
       size: 'unlimited',
@@ -511,6 +710,39 @@ function startSpecialRound(mode) {
   if (mode === 'survival') {
     round.survivalOver = false;
   }
+  state.round = round;
+  showScreen('quiz');
+  renderQuiz({ focus: true });
+}
+
+function startReviewRound(codes = null) {
+  let countries;
+  if (codes?.length) {
+    const wanted = new Set(codes);
+    countries = COUNTRIES.filter((country) => wanted.has(country.code));
+  } else {
+    countries = getReviewCountries().map((item) => item.country);
+  }
+  const unique = [...new Map(countries.map((country) => [country.code, country])).values()];
+  if (!unique.length) {
+    toast(t('review.empty'));
+    return;
+  }
+  const round = createRound('mixed', 'all', {
+    size: Math.min(unique.length, 10),
+    pool: unique,
+    useReview: false,
+    avoidFirst: state.lastCountryCode,
+  });
+  round.mode = 'review';
+  round.format = 'review';
+  round.reviewCodes = unique.map((country) => country.code);
+  round.timerSeconds = 0;
+  round.timeLeft = null;
+  round.deadline = null;
+  round.lifelines = null;
+  state.mode = 'review';
+  state.summary = null;
   state.round = round;
   showScreen('quiz');
   renderQuiz({ focus: true });
@@ -537,11 +769,53 @@ function modeRow(mode) {
   ]);
 }
 
+function reviewCard(items) {
+  return el('section', { class: 'home-tool review-tool' }, [
+    el('p', { class: 'tool-eyebrow', text: t('home.reviewTitle') }),
+    el('p', { class: 'tool-title', text: t(items.length === 1 ? 'home.reviewTextOne' : 'home.reviewText', { n: items.length }) }),
+    el('p', { class: 'tool-meta', text: t('home.reviewMeta') }),
+    el('button', {
+      class: 'btn btn-secondary tool-button',
+      type: 'button',
+      onclick: () => startReviewRound(),
+    }, [icon('book', 'icon icon-small'), el('span', { text: t('home.reviewAction', { n: Math.min(items.length, 10) }) })]),
+  ]);
+}
+
+function dailyCard() {
+  const today = getDailyToday();
+  const daily = loadDaily();
+  if (today) {
+    return el('section', { class: 'home-tool daily-tool', id: 'daily-card' }, [
+      el('p', { class: 'tool-eyebrow', text: t('home.dailyTitle') }),
+      el('p', { class: 'daily-score', text: t('home.dailyDone', { score: today.score, total: today.total }) }),
+      el('p', { class: 'daily-squares', 'aria-hidden': 'true', text: dailySquares(today.results || []) }),
+      el('p', { class: 'tool-meta', text: t(daily.streak === 1 ? 'home.dailyStreakOne' : 'home.dailyStreak', { n: daily.streak }) }),
+      el('button', {
+        class: 'btn btn-secondary tool-button',
+        type: 'button',
+        onclick: () => shareDailyResult(today, daily.streak),
+      }, [icon('share', 'icon icon-small'), el('span', { text: t('home.dailyShare') })]),
+    ]);
+  }
+  return el('section', { class: 'home-tool daily-tool', id: 'daily-card' }, [
+    el('p', { class: 'tool-eyebrow', text: t('home.dailyTitle') }),
+    el('p', { class: 'tool-title', text: t('home.dailyText') }),
+    el('button', {
+      class: 'btn btn-primary tool-button',
+      type: 'button',
+      onclick: () => startSpecialRound('daily'),
+    }, [icon('calendar', 'icon icon-small'), el('span', { text: t('home.dailyPlay') })]),
+  ]);
+}
+
 function renderHome({ focus = false } = {}) {
   const screen = $('#screen-home');
   clear(screen);
   const global = getGlobal();
   const pctText = pad2(global.pct);
+  const savedRound = loadSavedRound();
+  const reviewItems = getReviewCountries();
 
   const hero = el('section', { class: 'home-hero' }, [
     el('div', { class: 'home-title-block' }, [
@@ -564,6 +838,13 @@ function renderHome({ focus = false } = {}) {
           el('span', { text: t('home.start') }),
           icon('arrowRight', 'icon icon-small'),
         ]),
+        savedRound
+          ? el('button', {
+              class: 'btn btn-secondary home-resume',
+              type: 'button',
+              onclick: () => resumeSavedRound(),
+            }, [icon('compass', 'icon icon-small'), el('span', { text: t('home.resume') })])
+          : null,
       ]),
     ]),
   ]);
@@ -620,7 +901,12 @@ function renderHome({ focus = false } = {}) {
     modeTable,
   ]);
 
-  screen.append(hero, filter, modes);
+  const homeTools = el('div', { class: 'home-tools' }, [
+    reviewItems.length ? reviewCard(reviewItems) : null,
+    dailyCard(),
+  ]);
+
+  screen.append(hero, filter, homeTools, modes);
   if (focus) focusHeading($('.home-title', screen));
 }
 
@@ -950,6 +1236,7 @@ function useEliminate() {
   }
   syncLifelineUI(round);
   $('#question-title')?.focus({ preventScroll: true });
+  saveCurrentRound();
 }
 
 function useSkip() {
@@ -1149,6 +1436,7 @@ function renderQuiz({ focus = false } = {}) {
   }
 
   if (focus) focusHeading(title);
+  saveCurrentRound();
 }
 
 function feedbackText(result) {
@@ -1272,6 +1560,7 @@ function answerAt(index) {
     }
     toast(t('toast.lifelineEarned', { n: LIFELINE_CONFIG.streak }));
   }
+  saveCurrentRound();
 }
 
 function advance() {
@@ -1299,6 +1588,7 @@ function finishRound() {
   const round = state.round;
   if (!round) return;
   clearQuestionTimer();
+  clearSavedRound();
   const total = round.unlimited ? round.answers.length : (round.size || round.answers.length);
   if (!total) {
     if (round.format === 'timeAttack' || round.format === 'survival') {
@@ -1310,10 +1600,16 @@ function finishRound() {
     showHome();
     return;
   }
-  const { newBest, previousBest } = recordRound(round.mode, round.score, total, { unlimited: round.unlimited });
+  let dailyStreak = 0;
+  if (round.format === 'daily') dailyStreak = recordDailyResult(round);
+  const { newBest, previousBest, unlocked } = recordRound(round.mode, round.score, total, {
+    unlimited: round.unlimited,
+    bestStreak: round.bestStreak,
+    dailyStreak,
+  });
   const last = round.questions[round.questions.length - 1];
   state.lastCountryCode = last?.country.code || null;
-  state.summary = { round, newBest, previousBest, total };
+  state.summary = { round, newBest, previousBest, total, unlocked };
   showScreen('summary');
   renderSummary({ focus: true });
   if (!round.unlimited && round.score === total) confetti();
@@ -1391,15 +1687,63 @@ function renderSummary({ focus = false } = {}) {
 
   const note = el('p', { class: 'summary-note', text: t(noteKey) });
 
+  const unlocked = summary.unlocked || [];
+  const unlockedSection = unlocked.length
+    ? el('section', { class: 'summary-unlocked', 'aria-labelledby': 'summary-unlocked-title' }, [
+        el('h2', { class: 'section-label', id: 'summary-unlocked-title', text: t('summary.unlocked') }),
+        el('div', { class: 'summary-unlocked-list' }, unlocked.map((id) => el('span', { class: 'summary-unlocked-item' }, [
+          icon('award', 'icon icon-small'),
+          el('span', { text: t(`achievements.${id}`) }),
+        ]))),
+      ])
+    : null;
+
+  const mistakes = round.answers.filter((answer) => !answer.correct && answer.question);
+  const errorSection = mistakes.length
+    ? el('section', { class: 'summary-errors', 'aria-labelledby': 'summary-errors-title' }, [
+        el('h2', { class: 'section-label', id: 'summary-errors-title', text: t('summary.errors') }),
+        el('div', { class: 'error-list' }, mistakes.map((answer) => el('div', { class: 'error-row' }, [
+          flagMini(answer.question.country.code),
+          el('div', { class: 'error-copy' }, [
+            el('strong', { text: countryName(answer.question.country) }),
+            el('span', { text: `${t('summary.answer')}: ${answerLabel(answer.question)}` }),
+          ]),
+        ]))),
+        el('button', {
+          class: 'btn btn-secondary error-practice',
+          type: 'button',
+          onclick: () => startReviewRound(mistakes.map((answer) => answer.question.country.code)),
+        }, [icon('book', 'icon icon-small'), el('span', { text: t('summary.practiceErrors') })]),
+      ])
+    : null;
+
+  const replay = round.format === 'daily'
+    ? null
+    : el('button', {
+        class: 'btn btn-primary',
+        type: 'button',
+        onclick: () => {
+          if (round.mode === 'review') {
+            startReviewRound(round.reviewCodes);
+            return;
+          }
+          if (FORMAT_MODES.includes(round.mode)) {
+            startSpecialRound(round.mode);
+            return;
+          }
+          startRound(round.mode);
+        },
+      }, [
+        icon('compass', 'icon icon-small'),
+        el('span', { text: t('btn.again') }),
+      ]);
+
   const actions = el('div', { class: 'summary-actions' }, [
-    el('button', { class: 'btn btn-primary', type: 'button', onclick: () => (FORMAT_MODES.includes(round.mode) ? startSpecialRound(round.mode) : startRound(round.mode)) }, [
-      icon('compass', 'icon icon-small'),
-      el('span', { text: t('btn.again') }),
-    ]),
+    replay,
     el('button', { class: 'btn btn-secondary', type: 'button', onclick: () => showHome() }, [
       el('span', { text: t('btn.home') }),
     ]),
-    el('button', { class: 'btn btn-ghost', type: 'button', onclick: sharePage }, [
+    el('button', { class: 'btn btn-ghost', type: 'button', onclick: () => shareCurrentResult(round) }, [
       icon('share', 'icon icon-small'),
       el('span', { text: t('btn.share') }),
     ]),
@@ -1407,10 +1751,53 @@ function renderSummary({ focus = false } = {}) {
 
   screen.append(
     header,
-    el('div', { class: 'summary-card' }, [scoreHero, bestStreak, note, breakdown, actions]),
+    el('div', { class: 'summary-card' }, [scoreHero, bestStreak, note, unlockedSection, breakdown, errorSection, actions]),
   );
 
   if (focus) focusHeading($('.summary-title', screen));
+}
+
+function achievementsSection() {
+  const unlocked = getAchievements();
+  const cards = ACHIEVEMENTS.map((entry) => {
+    const isUnlocked = Boolean(unlocked[entry.id]);
+    return el('article', { class: `achievement${isUnlocked ? ' is-unlocked' : ' is-locked'}` }, [
+      el('span', { class: 'achievement-icon', 'aria-hidden': 'true' }, [icon(entry.icon)]),
+      el('div', { class: 'achievement-copy' }, [
+        el('strong', { text: t(`achievements.${entry.id}`) }),
+        el('span', { text: t(`achievements.${entry.id}.desc`) }),
+      ]),
+    ]);
+  });
+  return el('section', { class: 'achievements-section', 'aria-labelledby': 'achievements-title' }, [
+    el('h2', { class: 'section-label', id: 'achievements-title', text: t('achievements.title') }),
+    el('div', { class: 'achievements-grid' }, cards),
+  ]);
+}
+
+function calendarSection() {
+  const activity = getActivity();
+  const today = new Date();
+  today.setHours(12, 0, 0, 0);
+  const todayKey = localDateKey(today);
+  const days = [];
+  for (let offset = 27; offset >= 0; offset -= 1) {
+    const date = new Date(today);
+    date.setDate(today.getDate() - offset);
+    const key = localDateKey(date);
+    const rounds = Number(activity[key]?.rounds) || 0;
+    days.push(el('span', {
+      class: `calendar-day${rounds ? ' is-active' : ''}${key === todayKey ? ' is-today' : ''}`,
+      role: 'img',
+      title: t('calendar.day', { date: key, rounds }),
+      'aria-label': t('calendar.day', { date: key, rounds }),
+    }));
+  }
+  return el('section', { class: 'calendar-section', 'aria-labelledby': 'calendar-title' }, [
+    el('h2', { class: 'section-label', id: 'calendar-title', text: t('calendar.title') }),
+    el('div', { class: 'calendar-grid' }, days),
+    el('p', { class: 'calendar-legend', text: t('calendar.legend') }),
+  ]);
 }
 
 function renderProgress({ focus = false } = {}) {
@@ -1516,6 +1903,12 @@ function renderProgress({ focus = false } = {}) {
     type: 'button',
     onclick: () => {
       clearStats();
+      clearSavedRound();
+      try {
+        localStorage.removeItem(DAILY_KEY);
+      } catch {
+        /* sin almacenamiento */
+      }
       toast(t('toast.cleared'));
       renderProgress({ focus: true });
     },
@@ -1538,7 +1931,7 @@ function renderProgress({ focus = false } = {}) {
 
   const reset = el('section', { class: 'reset-section' }, [resetButton, confirm]);
 
-  screen.append(globalBlock, statsGrid, reviewSection, reset);
+  screen.append(globalBlock, statsGrid, achievementsSection(), calendarSection(), reviewSection, reset);
   if (focus) focusHeading($('.screen-title', screen));
 }
 
@@ -1614,6 +2007,11 @@ function isInteractive(target) {
 
 function bindGlobalEvents() {
   $('#wordmark')?.addEventListener('click', () => showHome());
+
+  window.addEventListener('pagehide', saveCurrentRound);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) saveCurrentRound();
+  });
 
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();

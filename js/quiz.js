@@ -238,7 +238,7 @@ function countrySequence(pool, count, reviewCodes, avoidFirst) {
 }
 
 // Ronda de tamaño configurable; 'unlimited' crea una secuencia que se extiende sola.
-export function createRound(mode, continentKey = 'all', { avoidFirst = null, size = ROUND_SIZE, seed = null, useReview = true } = {}) {
+export function createRound(mode, continentKey = 'all', { avoidFirst = null, size = ROUND_SIZE, seed = null, useReview = true, pool = null } = {}) {
   const previousRandom = random;
   if (seed !== null && seed !== undefined) random = mulberry32(seed);
   try {
@@ -248,8 +248,8 @@ export function createRound(mode, continentKey = 'all', { avoidFirst = null, siz
       ? ROUND_SIZE
       : Math.max(1, Math.min(200, Number.isFinite(requested) ? Math.floor(requested) : ROUND_SIZE));
 
-    const pool = countryPool(mode, continentKey);
-    const countries = countrySequence(pool, count, useReview ? getReviewCodes() : [], avoidFirst);
+    const sourcePool = pool || countryPool(mode, continentKey);
+    const countries = countrySequence(sourcePool, count, useReview ? getReviewCodes() : [], avoidFirst);
     const questionModes = mode === 'mixed' ? mixedQuestionModes(countries.length) : null;
     const questions = countries.map((country, index) => buildQuestion(
       questionModes ? questionModes[index] : mode,
@@ -297,6 +297,8 @@ export function answerCurrent(round, optionIndex) {
     code: question.country.code,
     continent: question.country.continent.en,
     correct,
+    question,
+    optionIndex,
   });
   if (correct) {
     round.score += 1;
@@ -358,6 +360,8 @@ export function expireQuestion(round) {
     code: question.country.code,
     continent: question.country.continent.en,
     correct: false,
+    question,
+    optionIndex: null,
     timedOut: true,
   });
   round.streak = 0;

@@ -4,6 +4,8 @@ import { COUNTRIES, CONTINENTS } from '../data/countries.js';
 import { MODES } from './i18n.js';
 
 const KEY = 'geodojo:v1:stats';
+const ACTIVITY_KEY = 'geodojo:v1:activity';
+const ACHIEVEMENTS_KEY = 'geodojo:v1:achievements';
 const COUNTRY_BY_CODE = new Map(COUNTRIES.map((c) => [c.code, c]));
 
 function emptyMode() {
@@ -86,18 +88,85 @@ export function recordAnswer(mode, code, correct) {
   persist();
 }
 
-export function recordRound(mode, score, total, { unlimited = false } = {}) {
+function dayKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+export function getActivity() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ACTIVITY_KEY) || '{}');
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+function persistActivity(activity) {
+  try {
+    localStorage.setItem(ACTIVITY_KEY, JSON.stringify(activity));
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
+export function getAchievements() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ACHIEVEMENTS_KEY) || '{}');
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+export function unlockAchievement(id) {
+  const unlocked = getAchievements();
+  if (unlocked[id]) return false;
+  unlocked[id] = dayKey();
+  try {
+    localStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(unlocked));
+  } catch {
+    /* sin almacenamiento */
+  }
+  return true;
+}
+
+export function recordRound(mode, score, total, { unlimited = false, bestStreak = 0, dailyStreak = 0 } = {}) {
   const stats = getStats();
   if (!stats.modes[mode]) stats.modes[mode] = emptyMode();
   const safeTotal = Math.max(0, Number(total) || 0);
+  const safeScore = Math.min(Math.max(0, Number(score) || 0), safeTotal);
   const previousBest = stats.modes[mode].bestPct || 0;
-  if (!safeTotal) return { previousBest, newBest: false, pct: 0 };
-  const pct = Math.round(((Number(score) || 0) / safeTotal) * 100);
+  if (!safeTotal) return { previousBest, newBest: false, pct: 0, unlocked: [] };
+  const pct = Math.round((safeScore / safeTotal) * 100);
   const eligible = !unlimited || safeTotal >= 10;
   stats.rounds += 1;
   if (eligible) stats.modes[mode].bestPct = Math.max(previousBest, pct);
   persist();
-  return { previousBest, newBest: eligible && pct > previousBest, pct };
+
+  const day = dayKey();
+  const activity = getActivity();
+  const entry = activity[day] || { rounds: 0, correct: 0, total: 0 };
+  activity[day] = {
+    rounds: entry.rounds + 1,
+    correct: entry.correct + safeScore,
+    total: entry.total + safeTotal,
+  };
+  persistActivity(activity);
+
+  const unlocked = [];
+  const unlock = (id, condition) => {
+    if (condition && unlockAchievement(id)) unlocked.push(id);
+  };
+  unlock('first', true);
+  unlock('perfect', safeScore === safeTotal);
+  unlock('streak10', bestStreak >= 10);
+  unlock('streak25', bestStreak >= 25);
+  unlock('streak50', bestStreak >= 50);
+  unlock('explorer', Object.values(stats.modes).filter((value) => value.attempts > 0).length >= 7);
+  unlock('daily3', dailyStreak >= 3);
+  unlock('daily7', dailyStreak >= 7);
+
+  return { previousBest, newBest: eligible && pct > previousBest, pct, unlocked };
 }
 
 export function getModeStats(mode) {
@@ -194,6 +263,8 @@ export function clearStats() {
   cache = emptyStats();
   try {
     localStorage.removeItem(KEY);
+    localStorage.removeItem(ACTIVITY_KEY);
+    localStorage.removeItem(ACHIEVEMENTS_KEY);
   } catch {
     /* nada que borrar */
   }

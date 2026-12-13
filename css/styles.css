@@ -513,6 +513,70 @@ h2 {
   padding: 11px 16px;
 }
 
+.home-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 16px 0 4px;
+}
+
+.home-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+}
+
+.tool-eyebrow {
+  margin: 0;
+  color: var(--accent-text);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.tool-title {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.tool-meta {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.tool-button {
+  margin-top: 6px;
+  min-height: 44px;
+}
+
+.daily-score {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+
+.daily-squares {
+  margin: 0;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
 .home-filter {
   display: flex;
   flex-wrap: wrap;
@@ -1843,6 +1907,88 @@ h2 {
   margin-bottom: 13px;
 }
 
+.summary-unlocked {
+  grid-column: 1 / -1;
+  margin-top: 20px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+
+.summary-unlocked .section-label {
+  margin-bottom: 9px;
+}
+
+.summary-unlocked-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.summary-unlocked-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 1px solid var(--ink);
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  line-height: 1.2;
+}
+
+.summary-unlocked-item .icon {
+  color: var(--accent-text);
+}
+
+.summary-errors {
+  grid-column: 1 / -1;
+  margin-top: 20px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+
+.summary-errors .section-label {
+  margin-bottom: 10px;
+}
+
+.error-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.error-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+}
+
+.error-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.error-copy strong {
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.error-copy span {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.error-practice {
+  min-height: 44px;
+}
+
 .summary-breakdown .stat-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2267,6 +2413,106 @@ h2 {
 
 .footer-credits .footer-link {
   font-size: inherit;
+}
+
+/* --------------------------------------------------------------------------
+   Logros y calendario
+   -------------------------------------------------------------------------- */
+
+.achievements-section,
+.calendar-section {
+  margin-top: 24px;
+}
+
+.achievements-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 7px;
+}
+
+.achievement {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.achievement.is-locked {
+  border-style: dashed;
+  background: transparent;
+}
+
+.achievement.is-locked .achievement-icon {
+  color: var(--muted);
+}
+
+.achievement-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  color: var(--accent-text);
+}
+
+.achievement-icon .icon {
+  width: 19px;
+  height: 19px;
+}
+
+.achievement-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.achievement-copy strong {
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.achievement-copy span {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 430px;
+  margin-top: 10px;
+}
+
+.calendar-day {
+  display: block;
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.calendar-day.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.calendar-day.is-today {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.calendar-legend {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  line-height: 1.45;
 }
 
 /* --------------------------------------------------------------------------
