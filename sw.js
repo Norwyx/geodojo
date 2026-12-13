@@ -1,7 +1,7 @@
 // GeoDojo — service worker: shell offline, banderas visitadas y actualizaciones.
 // Al publicar cambios en el shell, sube VERSION para invalidar la caché anterior.
 
-const VERSION = 'v7';
+const VERSION = 'v24';
 const SHELL_CACHE = `geodojo-shell-${VERSION}`;
 const FLAG_CACHE = `geodojo-flags-${VERSION}`;
 const BASE = new URL('./', self.location).href;
@@ -18,6 +18,8 @@ const APP_SHELL = [
   './js/i18n.js',
   './js/ui.js',
   './data/countries.js',
+  './data/borders.js',
+  './data/flag-ratios.js',
   './assets/favicon.svg',
   './assets/apple-touch-icon.png',
   './assets/icon-192.png',
@@ -78,6 +80,19 @@ async function cacheFirst(request, cacheName) {
   return response;
 }
 
+async function networkFirst(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  try {
+    const response = await fetch(request);
+    if (response.ok || response.type === 'opaque') cache.put(request, response.clone());
+    return response;
+  } catch {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    throw new Error('offline');
+  }
+}
+
 async function navigationResponse(request) {
   const cache = await caches.open(SHELL_CACHE);
   try {
@@ -111,5 +126,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(cacheFirst(request, SHELL_CACHE));
+  const isCode = request.destination === 'script'
+    || request.destination === 'style'
+    || url.pathname.endsWith('.js')
+    || url.pathname.endsWith('.css')
+    || url.pathname.endsWith('.json');
+  event.respondWith(isCode ? networkFirst(request, SHELL_CACHE) : cacheFirst(request, SHELL_CACHE));
 });
