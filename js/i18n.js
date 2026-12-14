@@ -4,8 +4,8 @@ const LANG_KEY = 'geodojo:v1:lang';
 
 const STRINGS = {
   es: {
-    'app.title': 'GeoDojo — Tu gimnasio de geografía',
-    'app.description': 'Practica banderas, capitales y continentes en rondas de 10, 20, 50 preguntas o ilimitadas. Gratis, bilingüe y sin registro.',
+    'app.title': 'Juego de banderas y capitales del mundo | GeoDojo',
+    'app.description': 'Practica las banderas, capitales y continentes de los 195 países: rondas de 10 a 50 preguntas, repaso de errores y reto diario. Gratis, sin registro y sin anuncios.',
     'a11y.skip': 'Saltar al contenido',
     'a11y.languageToggle': 'Idioma de la interfaz',
     'a11y.continentFilter': 'Filtrar por continente',
@@ -266,8 +266,8 @@ const STRINGS = {
     'stats.emptyMode': 'Sin datos',
   },
   en: {
-    'app.title': 'GeoDojo — Your geography gym',
-    'app.description': 'Practice flags, capitals and continents in 10, 20, 50-question or endless rounds. Free, bilingual and no sign-up.',
+    'app.title': 'World Flags & Capitals Quiz | GeoDojo',
+    'app.description': 'Practice the flags, capitals and continents of all 195 countries: 10–50 question rounds, smart review of your mistakes and a daily challenge. Free, no sign-up, no ads.',
     'a11y.skip': 'Skip to content',
     'a11y.languageToggle': 'Interface language',
     'a11y.continentFilter': 'Filter by continent',

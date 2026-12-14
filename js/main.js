@@ -2033,6 +2033,7 @@ function bindGlobalEvents() {
     setLang(lang);
     renderChrome();
     renderCurrent();
+    syncLangBlocks();
   });
 
   document.addEventListener('keydown', (event) => {
@@ -2095,12 +2096,32 @@ function registerServiceWorker() {
   });
 }
 
+// Bloques estáticos bilingües del contenido SEO del home: el bloque visible
+// sigue al idioma activo sin re-renderizar nada (data-lang-block="es|en").
+function syncLangBlocks() {
+  const lang = getLang();
+  for (const block of document.querySelectorAll('[data-lang-block]')) {
+    block.hidden = block.dataset.langBlock !== lang;
+  }
+}
+
+// Deep-link ?mode= usado por las páginas de contenido (banderas.html, etc.):
+// abre directamente la preparación del modo pedido.
+function handleModeParam() {
+  const mode = new URLSearchParams(window.location.search).get('mode');
+  if (!mode || !MODES.includes(mode)) return;
+  if (FORMAT_MODES.includes(mode)) startSpecialRound(mode);
+  else openSetup(mode);
+}
+
 function init() {
   initLang();
   renderChrome();
   bindGlobalEvents();
   renderHome({ focus: false });
   document.body.dataset.screen = 'home';
+  syncLangBlocks();
+  handleModeParam();
   // El footer arranca oculto para que no se pinte en una posición provisional
   // antes de que exista la pantalla de inicio (CLS).
   const footer = $('#site-footer');

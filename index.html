@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GeoDojo — Tu gimnasio de geografía</title>
-  <meta name="description" content="Practica banderas, capitales y continentes en rondas de 10, 20, 50 preguntas o ilimitadas. Gratis, bilingüe y sin registro.">
+  <title>Juego de banderas y capitales del mundo | GeoDojo</title>
+  <meta name="description" content="Practica las banderas, capitales y continentes de los 195 países: rondas de 10 a 50 preguntas, repaso de errores y reto diario. Gratis, sin registro y sin anuncios.">
+  <link rel="canonical" href="https://norwyx.github.io/geodojo/">
   <meta name="theme-color" content="#F2F0E9">
   <meta name="color-scheme" content="light">
   <meta name="application-name" content="GeoDojo">
@@ -16,22 +17,25 @@
   <meta name="author" content="GeoDojo">
   <link rel="manifest" href="manifest.json">
 
-  <!-- TODO(DUEÑO) #2: al desplegar, reemplazar https://geodojo.example/ por la URL real. -->
+  <!-- URL base del sitio: si te mudas de dominio, busca y reemplaza
+       "https://norwyx.github.io/geodojo" en index.html, las páginas
+       banderas/capitales/continentes/reto-diario (y sus versiones EN),
+       sitemap.xml y robots.txt. Ver README · SEO. -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="GeoDojo">
-  <meta property="og:url" content="https://geodojo.example/">
-  <meta property="og:title" content="GeoDojo — Tu gimnasio de geografía">
-  <meta property="og:description" content="Practica banderas, capitales y continentes en rondas de 10, 20, 50 preguntas o ilimitadas. Gratis, bilingüe y sin registro.">
-  <meta property="og:image" content="https://geodojo.example/assets/og.png">
+  <meta property="og:url" content="https://norwyx.github.io/geodojo/">
+  <meta property="og:title" content="Juego de banderas y capitales del mundo | GeoDojo">
+  <meta property="og:description" content="Practica las banderas, capitales y continentes de los 195 países: rondas de 10 a 50 preguntas, repaso de errores y reto diario. Gratis, sin registro y sin anuncios.">
+  <meta property="og:image" content="https://norwyx.github.io/geodojo/assets/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="GeoDojo — Tu gimnasio de geografía">
   <meta property="og:locale" content="es_ES">
   <meta property="og:locale:alternate" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="GeoDojo — Tu gimnasio de geografía">
-  <meta name="twitter:description" content="Practica banderas, capitales y continentes en rondas de 10, 20, 50 preguntas o ilimitadas. Gratis, bilingüe y sin registro.">
-  <meta name="twitter:image" content="https://geodojo.example/assets/og.png">
+  <meta name="twitter:title" content="Juego de banderas y capitales del mundo | GeoDojo">
+  <meta name="twitter:description" content="Practica las banderas, capitales y continentes de los 195 países: rondas de 10 a 50 preguntas, repaso de errores y reto diario. Gratis, sin registro y sin anuncios.">
+  <meta name="twitter:image" content="https://norwyx.github.io/geodojo/assets/og.png">
 
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -40,6 +44,62 @@
   <link rel="preload" href="assets/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/ibm-plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/seo-pages.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "@id": "https://norwyx.github.io/geodojo/#app",
+        "name": "GeoDojo",
+        "alternateName": "GeoDojo — Tu gimnasio de geografía",
+        "url": "https://norwyx.github.io/geodojo/",
+        "description": "Juego de geografía para practicar las banderas, capitales y continentes de los 195 países del mundo. Gratis, sin registro y sin anuncios.",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": ["es", "en"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "featureList": [
+          "17 modos de juego: banderas, capitales, continentes y más",
+          "Rondas de 10, 20, 50 preguntas o ilimitadas",
+          "Reto diario con resultado compartible",
+          "Repaso dirigido de los países que fallas",
+          "Interfaz en español e inglés, instalable como app (PWA)"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://norwyx.github.io/geodojo/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "¿GeoDojo es gratis?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Sí, completamente: sin anuncios, sin cuenta y sin límites de partidas. Todo el progreso se guarda en tu propio navegador." }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Cuántos países incluye GeoDojo?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Los 195 países del mundo: los 193 miembros de la ONU más Ciudad del Vaticano y Palestina. Todos con sus banderas, capitales y continentes en español e inglés." }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Necesito registrarme para jugar?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. No hay registro ni contraseñas: abres la página y juegas. Tu progreso, récords y el reto diario se guardan localmente en tu navegador." }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Funciona en el móvil y sin conexión?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Sí. Funciona en cualquier navegador moderno y, al ser una PWA, puedes instalarlo como app en Android e iPhone y jugar sin conexión una vez cargado." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 
   <script>
     // Arranque sin parpadeo: el idioma se resuelve antes de pintar.
@@ -71,7 +131,79 @@
     <section class="screen" id="screen-quiz" data-screen="quiz" hidden></section>
     <section class="screen" id="screen-summary" data-screen="summary" hidden></section>
     <section class="screen" id="screen-progress" data-screen="progress" hidden></section>
+
+    <!-- Contenido estático indexable: vive fuera de las pantallas de la app
+         y nunca se re-renderiza con JS. El bloque visible sigue el idioma
+         activo (data-lang-block). -->
+    <section class="seo-block" aria-label="Sobre GeoDojo">
+      <div class="seo-inner">
+        <div data-lang-block="es">
+          <p class="seo-eyebrow"><span class="seo-square" aria-hidden="true"></span>GeoDojo · qué es</p>
+          <h2 class="seo-title">Un gimnasio de geografía, gratis y sin registro</h2>
+          <p class="seo-copy">GeoDojo es un <strong>juego de geografía</strong> para practicar cada día: <strong>banderas, capitales y continentes</strong> de los 195 países del mundo, en rondas de 10 a 50 preguntas o ilimitadas, con cronómetro y repaso dirigido de lo que fallas. Sin anuncios y sin cuentas: todo se guarda en tu navegador y puedes instalarlo como app para jugar sin conexión, en español y en inglés.</p>
+          <p class="quiet-links">Guías: <a href="banderas.html">juego de banderas</a> · <a href="capitales.html">quiz de capitales</a> · <a href="continentes.html">test de continentes</a> · <a href="reto-diario.html">reto diario</a></p>
+          <details class="seo-more">
+            <summary>Preguntas frecuentes</summary>
+            <div class="seo-more-body">
+              <div class="faq">
+                <details class="faq-item">
+                  <summary>¿GeoDojo es gratis?</summary>
+                  <p>Sí, completamente: sin anuncios, sin cuenta y sin límites de partidas. Todo el progreso se guarda en tu propio navegador.</p>
+                </details>
+                <details class="faq-item">
+                  <summary>¿Cuántos países incluye?</summary>
+                  <p>Los 195 países del mundo: los 193 miembros de la ONU más Ciudad del Vaticano y Palestina, con banderas, capitales y continentes en español e inglés.</p>
+                </details>
+                <details class="faq-item">
+                  <summary>¿Necesito registrarme para jugar?</summary>
+                  <p>No. No hay registro ni contraseñas: abres la página y juegas. Tu progreso, récords y el reto diario se guardan localmente en tu navegador.</p>
+                </details>
+                <details class="faq-item">
+                  <summary>¿Funciona en el móvil y sin conexión?</summary>
+                  <p>Sí. Funciona en cualquier navegador moderno y, al ser una PWA, puedes instalarlo como app en Android e iPhone y jugar sin conexión una vez cargado.</p>
+                </details>
+              </div>
+            </div>
+          </details>
+        </div>
+        <div data-lang-block="en" hidden>
+          <p class="seo-eyebrow"><span class="seo-square" aria-hidden="true"></span>GeoDojo · what it is</p>
+          <h2 class="seo-title">A geography gym, free and sign-up-free</h2>
+          <p class="seo-copy">GeoDojo is a <strong>geography quiz game</strong> to practice every day: <strong>flags, capitals and continents</strong> of all 195 countries, in 10–50 question or endless rounds, with a timer and a smart review that drills what you miss. No ads and no accounts: everything stays in your browser and you can install it as an app to play offline, in English and Spanish.</p>
+          <p class="quiet-links">Guides: <a href="flags.html">world flags quiz</a> · <a href="capitals.html">capitals quiz</a> · <a href="continents.html">continent quiz</a> · <a href="daily-challenge.html">daily challenge</a></p>
+          <details class="seo-more">
+            <summary>Frequently asked questions</summary>
+            <div class="seo-more-body">
+              <div class="faq">
+                <details class="faq-item">
+                  <summary>Is GeoDojo free?</summary>
+                  <p>Completely: no ads, no account and no limits on how much you play. All your progress stays in your own browser.</p>
+                </details>
+                <details class="faq-item">
+                  <summary>How many countries does it include?</summary>
+                  <p>All 195 countries in the world: the 193 UN members plus Vatican City and Palestine, with flags, capitals and continents in English and Spanish.</p>
+                </details>
+                <details class="faq-item">
+                  <summary>Do I need to sign up to play?</summary>
+                  <p>No. There is no registration and no passwords: open the page and play. Your progress, records and daily challenge are stored locally in your browser.</p>
+                </details>
+                <details class="faq-item">
+                  <summary>Does it work on mobile and offline?</summary>
+                  <p>Yes. It works in any modern browser and, being a PWA, you can install it as an app on Android and iPhone and play offline once loaded.</p>
+                </details>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <noscript>
+    <div class="seo-inner">
+      <p class="seo-copy">GeoDojo necesita JavaScript para jugar, pero puedes empezar por sus guías: <a href="banderas.html">juego de banderas</a>, <a href="capitales.html">quiz de capitales</a>, <a href="continentes.html">test de continentes</a> y <a href="reto-diario.html">reto diario</a>.</p>
+    </div>
+  </noscript>
 
   <footer class="site-footer" id="site-footer" hidden></footer>
 
