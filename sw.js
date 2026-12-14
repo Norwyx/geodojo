@@ -1,7 +1,7 @@
 // GeoDojo — service worker: shell offline, banderas visitadas y actualizaciones.
 // Al publicar cambios en el shell, sube VERSION para invalidar la caché anterior.
 
-const VERSION = 'v25';
+const VERSION = 'v26';
 const SHELL_CACHE = `geodojo-shell-${VERSION}`;
 const FLAG_CACHE = `geodojo-flags-${VERSION}`;
 const BASE = new URL('./', self.location).href;
@@ -12,6 +12,7 @@ const APP_SHELL = [
   './index.html',
   './manifest.json',
   './css/styles.css',
+  './css/seo-pages.css',
   './js/main.js',
   './js/quiz.js',
   './js/stats.js',
@@ -28,6 +29,15 @@ const APP_SHELL = [
   './assets/fonts/space-grotesk.woff2',
   './assets/fonts/ibm-plex-mono-400.woff2',
   './assets/fonts/ibm-plex-mono-500.woff2',
+  // Páginas de contenido (SEO): sirven offline y calientan la caché.
+  './banderas.html',
+  './capitales.html',
+  './continentes.html',
+  './reto-diario.html',
+  './flags.html',
+  './capitals.html',
+  './continents.html',
+  './daily-challenge.html',
 ].map((path) => new URL(path, BASE).href);
 
 // Cuatro banderas del inicio: calientan la caché para el primer uso offline.
@@ -97,10 +107,13 @@ async function navigationResponse(request) {
   const cache = await caches.open(SHELL_CACHE);
   try {
     const response = await fetchWithTimeout(request, 3000);
-    if (response.ok) cache.put(INDEX, response.clone());
+    if (response.ok) cache.put(request.url === BASE ? INDEX : request, response.clone());
     return response;
   } catch {
-    return (await cache.match(INDEX)) || (await cache.match(BASE)) || new Response(
+    return (await cache.match(request))
+      || (await cache.match(INDEX))
+      || (await cache.match(BASE))
+      || new Response(
       '<!doctype html><meta charset="utf-8"><title>GeoDojo</title><p>Sin conexión. Vuelve a abrir GeoDojo cuando tengas internet.</p>',
       { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
     );
