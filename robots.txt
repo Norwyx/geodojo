@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://norwyx.github.io/geodojo/sitemap.xml

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+
+  <!-- Home (el juego). Si te mudas de dominio, busca y reemplaza
+       "https://norwyx.github.io/geodojo" en este archivo, robots.txt,
+       index.html y las 8 páginas de contenido. -->
+
+  <url>
+    <loc>https://norwyx.github.io/geodojo/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+
+  <!-- Juego de banderas (es/en) -->
+  <url>
+    <loc>https://norwyx.github.io/geodojo/banderas.html</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://norwyx.github.io/geodojo/banderas.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://norwyx.github.io/geodojo/flags.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://norwyx.github.io/geodojo/banderas.html"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Quiz de capitales (es/en) -->
+  <url>
+    <loc>https://norwyx.github.io/geodojo/capitales.html</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://norwyx.github.io/geodojo/capitales.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://norwyx.github.io/geodojo/capitals.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://norwyx.github.io/geodojo/capitales.html"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Test de continentes (es/en) -->
+  <url>
+    <loc>https://norwyx.github.io/geodojo/continentes.html</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://norwyx.github.io/geodojo/continentes.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://norwyx.github.io/geodojo/continents.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://norwyx.github.io/geodojo/continentes.html"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Reto diario (es/en) -->
+  <url>
+    <loc>https://norwyx.github.io/geodojo/reto-diario.html</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://norwyx.github.io/geodojo/reto-diario.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://norwyx.github.io/geodojo/daily-challenge.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://norwyx.github.io/geodojo/reto-diario.html"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+</urlset>
